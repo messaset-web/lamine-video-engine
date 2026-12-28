@@ -3,6 +3,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from render_engine import render_editorial_timeline, render_title_overlays
@@ -154,6 +155,25 @@ class EditorialRenderIntegrationTests(unittest.TestCase):
                     "start_seconds": 0, "end_seconds": 1, "type": "voiceover",
                     "title": "Corrupt narration", "asset_path": str(voice),
                 }])
+
+    def test_rejects_voiceover_that_has_a_stream_but_cannot_be_decoded(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            voice = root / "damaged.wav"
+            voice.write_bytes(b"placeholder")
+            probe_result = subprocess.CompletedProcess(
+                args=["ffprobe"], returncode=0, stdout="audio\\n", stderr=""
+            )
+            decode_error = subprocess.CalledProcessError(
+                1, ["ffmpeg"], output="", stderr="audio decode failed"
+            )
+            with patch("render_engine.subprocess.run",
+                       side_effect=[probe_result, decode_error]):
+                with self.assertRaisesRegex(ValueError, "Invalid media asset"):
+                    render_editorial_timeline(root / "source.mp4", root / "out.mp4", [{
+                        "start_seconds": 0, "end_seconds": 1, "type": "voiceover",
+                        "title": "Unreadable narration", "asset_path": str(voice),
+                    }])
 
     def test_rejects_image_file_without_video_stream(self):
         with tempfile.TemporaryDirectory() as directory:
