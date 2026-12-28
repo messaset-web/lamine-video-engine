@@ -86,7 +86,7 @@ def render_editorial_timeline(source, output, segments, *, timeout=900):
             f"ih*min(1\\,min(640/iw\\,360/ih)),format=rgba[img{index}]"
         )
         filters.append(
-            f"[{current_video}][img{index}]overlay=W-w-32:H-h-32:"
+            f"[{current_video}][img{index}]overlay=W-w-32:H-h-32:shortest=1:"
             f"enable='between(t,{start:.3f},{end:.3f})'[{next_video}]"
         )
         current_video = next_video
