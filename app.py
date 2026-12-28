@@ -14,7 +14,7 @@ from werkzeug.utils import secure_filename
 
 from originality import build_provenance_manifest
 from editorial_plan import build_editorial_plan, build_timeline
-from render_engine import render_title_overlays
+from render_engine import render_editorial_timeline
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
@@ -365,7 +365,27 @@ def render_editorial_video():
                 "notes": request.form.get(f"notes_{index}", ""),
             })
         timeline = build_timeline(info, segments)
-        render_title_overlays(source, output, timeline["segments"])
+        render_segments = []
+        for item in timeline["segments"]:
+            item = dict(item)
+            if item["type"] in {"image", "voiceover"}:
+                asset = request.files.get(f"asset_{item['order']}")
+                if not asset or not asset.filename:
+                    raise ValueError(f"يرجى إرفاق ملف الإضافة للعنصر: {item['title']}")
+                asset_suffix = Path(secure_filename(asset.filename)).suffix.lower()
+                allowed_assets = (
+                    {".png", ".jpg", ".jpeg", ".webp"} if item["type"] == "image"
+                    else {".mp3", ".wav", ".m4a", ".aac", ".ogg"}
+                )
+                if asset_suffix not in allowed_assets:
+                    raise ValueError("امتداد ملف الإضافة لا يطابق نوع العنصر.")
+                asset_path = workdir / f"asset_{item['order']}{asset_suffix}"
+                asset.save(asset_path)
+                if not asset_path.is_file() or asset_path.stat().st_size == 0:
+                    raise ValueError("ملف الإضافة فارغ أو تعذر حفظه.")
+                item["asset_path"] = str(asset_path)
+            render_segments.append(item)
+        render_editorial_timeline(source, output, render_segments)
         response = send_file(
             output, as_attachment=True, download_name="lamine_editorial_video.mp4",
             mimetype="video/mp4"
