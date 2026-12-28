@@ -3,5 +3,5 @@ services:
     name: lamine-video-engine
     runtime: docker
     plan: free
-    healthCheckPath: /
+    healthCheckPath: /health
     autoDeploy: false
