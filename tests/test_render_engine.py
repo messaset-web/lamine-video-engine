@@ -144,6 +144,28 @@ class EditorialRenderIntegrationTests(unittest.TestCase):
             self.assertEqual(sum(s["codec_type"] == "audio" for s in data["streams"]), 1)
             self.assertGreater(float(data["format"]["duration"]), 1.8)
 
+    def test_rejects_corrupt_voiceover_before_render(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            voice = root / "corrupt.wav"
+            voice.write_bytes(b"not-a-real-audio-file")
+            with self.assertRaisesRegex(ValueError, "Invalid media asset"):
+                render_editorial_timeline(root / "source.mp4", root / "out.mp4", [{
+                    "start_seconds": 0, "end_seconds": 1, "type": "voiceover",
+                    "title": "Corrupt narration", "asset_path": str(voice),
+                }])
+
+    def test_rejects_image_file_without_video_stream(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            wrong = root / "not-an-image.png"
+            wrong.write_bytes(b"plain text with an image extension")
+            with self.assertRaisesRegex(ValueError, "Invalid media asset"):
+                render_editorial_timeline(root / "source.mp4", root / "out.mp4", [{
+                    "start_seconds": 0, "end_seconds": 1, "type": "image",
+                    "title": "Corrupt image", "asset_path": str(wrong),
+                }])
+
     def test_rejects_missing_uploaded_image(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
