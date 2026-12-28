@@ -118,6 +118,34 @@ def index():
     return render_template("index.html", profiles=PROFILES)
 
 
+@app.post("/analyze")
+def analyze():
+    """Return a temporary preflight analysis without retaining the uploaded source."""
+    upload = request.files.get("video")
+    if not upload or not upload.filename:
+        return jsonify({"error": "اختر ملف فيديو أولاً."}), 400
+    suffix = Path(secure_filename(upload.filename)).suffix.lower()
+    if suffix not in ALLOWED:
+        return jsonify({"error": "صيغة الملف غير مدعومة."}), 415
+
+    workdir = Path(tempfile.mkdtemp(prefix="lamine-analyze-"))
+    source = workdir / f"source{suffix}"
+    try:
+        upload.save(source)
+        if source.stat().st_size == 0:
+            return jsonify({"error": "الملف فارغ."}), 400
+        info = run_probe(source)
+        validate_video_dimensions(info)
+        return jsonify({"status": "ok", "analysis": info})
+    except subprocess.TimeoutExpired:
+        return jsonify({"error": "تعذر تحليل الملف ضمن الوقت المحدد."}), 422
+    except Exception:
+        app.logger.exception("Video preflight analysis failed")
+        return jsonify({"error": "تعذر قراءة بيانات الفيديو. تحقق من سلامة الملف."}), 422
+    finally:
+        shutil.rmtree(workdir, ignore_errors=True)
+
+
 @app.post("/inspect")
 def inspect_source():
     upload = request.files.get("video")
