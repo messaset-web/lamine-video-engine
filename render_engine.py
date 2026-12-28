@@ -1,4 +1,5 @@
 """FFmpeg renderer for creator-authored editorial additions."""
+import json
 import subprocess
 from pathlib import Path
 
