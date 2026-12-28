@@ -357,6 +357,11 @@ def render_editorial_video():
         if source.stat().st_size == 0:
             raise ValueError("empty upload")
         info = run_probe(source)
+        width, height = int(info.get("width", 0) or 0), int(info.get("height", 0) or 0)
+        if width <= 0 or height <= 0:
+            raise ValueError("تعذر التحقق من أبعاد الفيديو المصدر.")
+        if width > 12000 or height > 12000 or width * height > 50000000:
+            raise ValueError("أبعاد الفيديو تتجاوز حدود المعالجة الآمنة في هذه المرحلة.")
         if float(info.get("duration", 0)) > 300:
             raise ValueError("المرحلة الأولى تدعم فيديو لا تتجاوز مدته خمس دقائق.")
         if info.get("video_streams", 1) > 1:
