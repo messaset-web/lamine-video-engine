@@ -29,6 +29,19 @@ class VideoEngineTests(unittest.TestCase):
     def test_video_dimension_validation_accepts_standard_4k(self):
         engine.validate_video_dimensions({"width": 3840, "height": 2160})
 
+    def test_source_metadata_rejects_unsafe_dimensions(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        with TemporaryDirectory() as directory:
+            source = Path(directory) / "source.mp4"
+            source.write_bytes(b"mock-video")
+            with patch("app.run_probe", return_value={
+                "width": 12000, "height": 12000, "duration": 1.0,
+            }):
+                with self.assertRaisesRegex(ValueError, "تتجاوز حدود المعالجة"):
+                    engine._source_metadata(source)
+
     def test_auto_profile_for_4k(self):
         profile = engine.choose_auto_profile({"width": 3840, "height": 2160})
         self.assertEqual(profile["crf"], "17")
