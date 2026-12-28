@@ -1,71 +1,122 @@
+import json
+import logging
 import os
-import uuid
 import subprocess
+import tempfile
+import uuid
 from pathlib import Path
-from flask import Flask, render_template, request, send_file, flash, redirect, url_for
 
-BASE = Path(__file__).resolve().parent
-UPLOADS = BASE / "uploads"
-OUTPUTS = BASE / "outputs"
-UPLOADS.mkdir(exist_ok=True)
-OUTPUTS.mkdir(exist_ok=True)
+from flask import Flask, flash, redirect, render_template, request, send_file, url_for
+from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
-app.secret_key = os.environ.get("SECRET_KEY", "change-this-in-production")
+app.secret_key = os.environ.get("SECRET_KEY", "lamine-video-engine-change-this")
 app.config["MAX_CONTENT_LENGTH"] = 500 * 1024 * 1024
+app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
+logging.basicConfig(level=logging.INFO)
+
 ALLOWED = {".mp4", ".mov", ".mkv", ".webm", ".avi", ".m4v"}
+PROFILES = {
+    "balanced": {"crf": "20", "preset": "medium", "label": "متوازن"},
+    "quality": {"crf": "17", "preset": "slow", "label": "جودة عالية"},
+    "compact": {"crf": "25", "preset": "medium", "label": "حجم أصغر"},
+}
+
+
+def run_probe(path):
+    command = [
+        "ffprobe", "-v", "error", "-show_entries",
+        "format=duration,size,format_name:stream=codec_type,codec_name,width,height,bit_rate,avg_frame_rate",
+        "-of", "json", str(path)
+    ]
+    result = subprocess.run(command, capture_output=True, text=True, timeout=45, check=True)
+    data = json.loads(result.stdout or "{}")
+    fmt = data.get("format", {})
+    streams = data.get("streams", [])
+    video = next((s for s in streams if s.get("codec_type") == "video"), {})
+    audio = next((s for s in streams if s.get("codec_type") == "audio"), {})
+    duration = float(fmt.get("duration") or 0)
+    return {
+        "duration": round(duration, 1),
+        "size_mb": round(int(fmt.get("size") or path.stat().st_size) / 1048576, 2),
+        "format": fmt.get("format_name", "غير معروف"),
+        "video_codec": video.get("codec_name", "غير معروف"),
+        "audio_codec": audio.get("codec_name", "لا يوجد"),
+        "width": video.get("width"),
+        "height": video.get("height"),
+        "fps": video.get("avg_frame_rate", "غير معروف"),
+    }
+
 
 @app.get("/")
 def index():
-    return render_template("index.html")
+    return render_template("index.html", profiles=PROFILES)
+
 
 @app.post("/process")
 def process():
-    f = request.files.get("video")
-    if not f or not f.filename:
+    upload = request.files.get("video")
+    profile_key = request.form.get("profile", "balanced")
+    if not upload or not upload.filename:
         flash("اختر ملف فيديو أولاً.")
         return redirect(url_for("index"))
-
-    suffix = Path(f.filename).suffix.lower()
+    suffix = Path(secure_filename(upload.filename)).suffix.lower()
     if suffix not in ALLOWED:
-        flash("صيغة الملف غير مدعومة.")
+        flash("صيغة الملف غير مدعومة. استخدم MP4 أو MOV أو MKV أو WEBM أو AVI.")
         return redirect(url_for("index"))
+    if profile_key not in PROFILES:
+        profile_key = "balanced"
 
     job = uuid.uuid4().hex
-    source = UPLOADS / f"{job}{suffix}"
-    output = OUTPUTS / f"{job}_processed.mp4"
-    f.save(source)
-
-    # Standard compatibility/quality re-encode. This is not a Content ID bypass.
-    cmd = [
-        "ffmpeg", "-y", "-i", str(source),
-        "-map", "0:v:0", "-map", "0:a?",
-        "-c:v", "libx264", "-preset", "medium", "-crf", "20",
-        "-pix_fmt", "yuv420p",
-        "-c:a", "aac", "-b:a", "192k",
-        "-movflags", "+faststart",
-        "-map_metadata", "-1",
-        str(output)
-    ]
+    workdir = Path(tempfile.mkdtemp(prefix="lamine-video-"))
+    source = workdir / f"source{suffix}"
+    output = workdir / "lamine_processed.mp4"
     try:
-        result = subprocess.run(cmd, capture_output=True, text=True, timeout=1800)
-        if result.returncode != 0 or not output.exists():
-            raise RuntimeError(result.stderr[-1800:])
-    except Exception as exc:
-        source.unlink(missing_ok=True)
-        output.unlink(missing_ok=True)
-        flash("تعذرت معالجة الفيديو. تأكد من تثبيت FFmpeg وأن الملف سليم.")
-        app.logger.exception("FFmpeg processing failed: %s", exc)
-        return redirect(url_for("index"))
+        upload.save(source)
+        if source.stat().st_size == 0:
+            raise ValueError("empty upload")
+        original = run_probe(source)
+        profile = PROFILES[profile_key]
+        command = [
+            "ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(source),
+            "-map", "0:v:0", "-map", "0:a:0?",
+            "-c:v", "libx264", "-preset", profile["preset"], "-crf", profile["crf"],
+            "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k",
+            "-movflags", "+faststart", "-map_metadata", "-1", "-map_chapters", "-1",
+            str(output)
+        ]
+        subprocess.run(command, capture_output=True, text=True, timeout=3600, check=True)
+        if not output.exists() or output.stat().st_size == 0:
+            raise RuntimeError("FFmpeg produced no output")
+        processed = run_probe(output)
+        response = send_file(
+            output, as_attachment=True, download_name="lamine_processed_video.mp4",
+            mimetype="video/mp4"
+        )
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.call_on_close(lambda: __import__("shutil").rmtree(workdir, ignore_errors=True))
+        app.logger.info("Processed job %s with profile %s", job, profile_key)
+        return response
+    except subprocess.TimeoutExpired:
+        app.logger.warning("Processing timed out for job %s", job)
+        flash("استغرقت المعالجة وقتاً أطول من الحد المسموح. جرّب ملفاً أقصر أو أصغر.")
+    except Exception:
+        app.logger.exception("Video processing failed for job %s", job)
+        flash("تعذرت معالجة الملف. قد يكون تالفاً أو غير مدعوم.")
     finally:
         source.unlink(missing_ok=True)
+        # Keep output only until the response closes successfully.
+        if not output.exists():
+            import shutil
+            shutil.rmtree(workdir, ignore_errors=True)
+    return redirect(url_for("index"))
 
-    return send_file(output, as_attachment=True, download_name="lamine_processed_video.mp4")
 
 @app.errorhandler(413)
-def too_large(_):
-    flash("حجم الملف أكبر من الحد المسموح (500 ميغابايت).")
+def too_large(_error):
+    flash("حجم الملف يتجاوز الحد المسموح (500 ميغابايت).")
     return redirect(url_for("index"))
+
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", "10000")))
