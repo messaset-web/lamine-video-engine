@@ -45,15 +45,30 @@ def _validate_asset(path, expected_type, title):
     """Reject mislabeled or corrupt uploads before starting the full render."""
     try:
         probe = subprocess.run(
-            ["ffprobe", "-v", "error", "-show_entries", "stream=codec_type",
+            ["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,width,height",
              "-of", "csv=p=0", str(path)],
             capture_output=True, text=True, timeout=20, check=True
         )
     except (subprocess.SubprocessError, OSError) as exc:
         raise ValueError(f"Invalid media asset for segment: {title}") from exc
-    stream_types = [line.strip() for line in probe.stdout.splitlines() if line.strip()]
+    stream_rows = [
+        [part.strip() for part in line.split(",")]
+        for line in probe.stdout.splitlines() if line.strip()
+    ]
+    stream_types = [row[0] for row in stream_rows if row]
     if expected_type not in stream_types:
         raise ValueError(f"Uploaded asset has no {expected_type} stream: {title}")
+
+    # Bound still-image dimensions before decoding to avoid excessive memory use.
+    if expected_type == "video":
+        for row in stream_rows:
+            if row and row[0] == "video" and len(row) >= 3:
+                try:
+                    width, height = int(row[1]), int(row[2])
+                except (TypeError, ValueError) as exc:
+                    raise ValueError(f"Invalid image dimensions: {title}") from exc
+                if width <= 0 or height <= 0 or width > 12000 or height > 12000 or width * height > 50000000:
+                    raise ValueError(f"Image dimensions exceed the safe processing limit: {title}")
 
     # ffprobe can identify a stream even when its media payload is damaged.
     # Decode a small sample before the full render to catch truncated or
