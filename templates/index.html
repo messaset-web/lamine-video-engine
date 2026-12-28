@@ -32,6 +32,8 @@ button:active{transform:scale(.99)}
 .feature{padding:13px;border:1px solid #ffffff12;border-radius:12px;color:#c4d0ce;font-size:12px;line-height:1.7;background:#ffffff04}
 .feature b{display:block;color:#e9dfbd;font-size:13px;margin-bottom:3px}
 @media(max-width:480px){body{padding:12px}.features{grid-template-columns:1fr 1fr}}
+
+.timeline-preview{margin-top:16px;padding:15px;border:1px solid var(--line);border-radius:14px;background:#07131c80}.timeline-preview h3{margin:0 0 8px;color:var(--gold);font-size:14px}.timeline-preview p{font-size:12px;color:var(--muted);line-height:1.7;margin:0 0 12px}.track{height:15px;border-radius:20px;background:#ffffff12;position:relative;overflow:hidden;margin:10px 0 14px}.track-segment{position:absolute;top:0;height:100%;border-radius:20px;background:linear-gradient(90deg,#9d8956,#e8d49b);min-width:3px}.timeline-list{display:grid;gap:7px}.timeline-item{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:#d8e0dc;border-bottom:1px solid #ffffff10;padding:7px 0}.timeline-item span:last-child{color:var(--gold);white-space:nowrap}.timeline-empty{font-size:12px;color:var(--muted);padding:8px 0}
 </style>
 </head>
 <body>
@@ -144,6 +146,55 @@ button:active{transform:scale(.99)}
 <div class="feature"><b>فحص الناتج</b>مراجعة الدقة والمدة قبل إتاحة التنزيل.</div>
 </div>
 <p class="note">حقوق النشر مستقلة عن المعالجة التقنية. لا تتجاوز هذه الأداة أنظمة Content ID ولا تغيّر ملكية المحتوى. عند اكتشاف مصدر HDR أو 10-bit، يوقف المحرك التحويل بدلاً من خفض جودة الألوان بصمت.</p>
+
+<div class="timeline-preview" id="timeline-preview" aria-live="polite">
+<h3>معاينة توزيع الإضافات</h3>
+<p>هذه معاينة زمنية للعناصر التي أدخلتها، وليست تشغيلًا للفيديو. ستتحدث تلقائياً قبل التركيب.</p>
+<div class="track" id="timeline-track" aria-label="توزيع المقاطع زمنياً"></div>
+<div class="timeline-list" id="timeline-list"><div class="timeline-empty">أدخل توقيت عنصر واحد على الأقل لعرض المعاينة.</div></div>
+</div>
 </main>
+<script>
+(function(){
+ const track=document.getElementById('timeline-track');
+ const list=document.getElementById('timeline-list');
+ if(!track||!list)return;
+ const labels={voiceover:'تعليق صوتي',title_card:'بطاقة عنوان',image:'صورة',chapter:'فصل',explanation:'شرح'};
+ const colors={voiceover:'#8eb9b1',title_card:'#d8c58d',image:'#8da8ce',chapter:'#b89bc9',explanation:'#d99a83'};
+ function refresh(){
+  const items=[];
+  for(let i=1;i<=5;i++){
+   const type=document.querySelector('[name="type_'+i+'"]')?.value||'';
+   const start=parseFloat(document.querySelector('[name="start_'+i+'"]')?.value);
+   const end=parseFloat(document.querySelector('[name="end_'+i+'"]')?.value);
+   const title=(document.querySelector('[name="title_'+i+'"]')?.value||'').trim();
+   if(!type&&!Number.isFinite(start)&&!Number.isFinite(end))continue;
+   if(!type||!Number.isFinite(start)||!Number.isFinite(end)||start<0||end<=start){
+    items.push({invalid:true,index:i,type,start,end,title});
+   }else items.push({index:i,type,start,end,title});
+  }
+  track.replaceChildren();list.replaceChildren();
+  const valid=items.filter(x=>!x.invalid);
+  const max=Math.max(1,...valid.map(x=>x.end));
+  valid.forEach(x=>{
+   const bar=document.createElement('div');bar.className='track-segment';
+   bar.style.left=(x.start/max*100)+'%';bar.style.width=((x.end-x.start)/max*100)+'%';
+   bar.style.background=colors[x.type]||colors.title_card;
+   bar.title=(labels[x.type]||x.type)+' · '+x.start+'–'+x.end+' ثانية';
+   track.appendChild(bar);
+  });
+  items.forEach(x=>{
+   const row=document.createElement('div');row.className='timeline-item';
+   const name=document.createElement('span');
+   name.textContent=x.invalid?'عنصر '+x.index+' · توقيت غير مكتمل':(labels[x.type]||x.type)+' · '+(x.title||'دون عنوان');
+   const time=document.createElement('span');time.textContent=x.invalid?'راجع البداية والنهاية':x.start.toFixed(2)+'–'+x.end.toFixed(2)+' ث';
+   row.append(name,time);list.appendChild(row);
+  });
+  if(!items.length){const empty=document.createElement('div');empty.className='timeline-empty';empty.textContent='أدخل توقيت عنصر واحد على الأقل لعرض المعاينة.';list.appendChild(empty);}
+ }
+ document.querySelectorAll('[name^="start_"],[name^="end_"],[name^="type_"],[name^="title_"]').forEach(el=>el.addEventListener('input',refresh));
+ refresh();
+})();
+</script>
 </body>
 </html>
