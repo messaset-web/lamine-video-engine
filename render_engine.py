@@ -55,6 +55,19 @@ def _validate_asset(path, expected_type, title):
     if expected_type not in stream_types:
         raise ValueError(f"Uploaded asset has no {expected_type} stream: {title}")
 
+    # ffprobe can identify a container/stream without proving that its media
+    # payload is decodable. Decode one frame for still-image inputs as a
+    # second, inexpensive validation step before the full render.
+    if expected_type == "video":
+        try:
+            subprocess.run(
+                ["ffmpeg", "-nostdin", "-hide_banner", "-v", "error",
+                 "-i", str(path), "-frames:v", "1", "-f", "null", "-"],
+                capture_output=True, text=True, timeout=20, check=True
+            )
+        except (subprocess.SubprocessError, OSError) as exc:
+            raise ValueError(f"Invalid media asset for segment: {title}") from exc
+
 
 def render_editorial_timeline(source, output, segments, *, timeout=900):
     """Render timed text, still-image overlays, and separately uploaded voiceover clips."""
