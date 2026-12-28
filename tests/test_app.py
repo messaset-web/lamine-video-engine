@@ -62,6 +62,13 @@ class VideoEngineTests(unittest.TestCase):
     def test_video_dimension_validation_accepts_4k_uhd(self):
         engine.validate_video_dimensions({"width": 3840, "height": 2160})
 
+    def test_video_dimension_validation_rejects_over_five_minutes(self):
+        with self.assertRaisesRegex(ValueError, "5 دقائق"):
+            engine.validate_video_dimensions({"width": 1920, "height": 1080, "duration": 301})
+
+    def test_video_dimension_validation_accepts_five_minutes(self):
+        engine.validate_video_dimensions({"width": 1920, "height": 1080, "duration": 300})
+
     def test_video_dimension_validation_rejects_above_4k_pixel_budget(self):
         with self.assertRaisesRegex(ValueError, "تتجاوز حدود المعالجة"):
             engine.validate_video_dimensions({"width": 5120, "height": 2880})
