@@ -38,7 +38,7 @@ button:active{transform:scale(.99)}
 <main>
 <div class="brand"><div class="mark">ل</div><div>LAMINE · VIDEO ENGINE<br><small>INTELLIGENT MEDIA PROCESSING</small></div></div>
 <h1>محرك هندسة الفيديو</h1>
-<p class="lead">حلّل الفيديو أولاً، ودع المحرك يختار إعدادات الترميز المناسبة تلقائياً، أو تحكم أنت في الجودة والحجم. تبقى المشاهد والمحتويات كما هي.</p>
+<p class="lead">يفحص المحرك المصدر، ثم يعيد بناء الترميز مع الحفاظ على أبعاد الصورة وتتابع الإطارات والمسار الزمني والصوت المتاح. لا يضيف مشاهد أو مؤثرات ولا يحذف أجزاء من الفيديو عمداً.</p>
 <div class="rule"></div>
 {% with messages = get_flashed_messages() %}{% for m in messages %}<div class="msg">{{m}}</div>{% endfor %}{% endwith %}
 <form action="/process" method="post" enctype="multipart/form-data">
@@ -47,19 +47,19 @@ button:active{transform:scale(.99)}
 <div class="section" style="margin-top:22px">02 / أسلوب المعالجة</div>
 <div class="profiles">
 <label class="profile"><input type="radio" name="profile" value="auto" checked><span>ذكي تلقائي</span></label>
-<label class="profile"><input type="radio" name="profile" value="balanced"><span>متوازن</span></label>
-<label class="profile"><input type="radio" name="profile" value="quality"><span>جودة عالية</span></label>
+<label class="profile"><input type="radio" name="profile" value="balanced"><span>متوازن دقيق</span></label>
+<label class="profile"><input type="radio" name="profile" value="quality"><span>أعلى جودة</span></label>
 <label class="profile"><input type="radio" name="profile" value="compact"><span>حجم أصغر</span></label>
 </div>
 <button type="submit">تحليل ومعالجة الفيديو</button>
 </form>
 <div class="features">
-<div class="feature"><b>تحليل تقني</b>قراءة الدقة والترميز والمدة قبل المعالجة.</div>
-<div class="feature"><b>اختيار تلقائي</b>إعدادات تتكيف مع دقة الفيديو المصدر.</div>
-<div class="feature"><b>تحسين التوافق</b>H.264 وAAC وحاوية MP4 سريعة التشغيل.</div>
-<div class="feature"><b>تنظيف آمن</b>حذف الملفات المؤقتة بعد تجهيز التنزيل.</div>
+<div class="feature"><b>تحليل المصدر</b>قراءة الدقة والمدة والترميز وخصائص الألوان.</div>
+<div class="feature"><b>ترميز متكيف</b>اختيار إعدادات الجودة بحسب دقة المصدر.</div>
+<div class="feature"><b>حفظ المسار</b>الحفاظ على أبعاد الصورة وتتابع الإطارات والمسارات الصوتية.</div>
+<div class="feature"><b>فحص الناتج</b>مراجعة الدقة والمدة قبل إتاحة التنزيل.</div>
 </div>
-<p class="note">حقوق النشر مستقلة عن بنية الملف. لا تضمن إعادة الترميز تفادي Content ID أو تغيير تصنيف YouTube للمحتوى المعاد استخدامه. استخدم فيديو تملكه أو لديك ترخيص واضح لاستخدامه.</p>
+<p class="note">حقوق النشر مستقلة عن المعالجة التقنية. لا تتجاوز هذه الأداة أنظمة Content ID ولا تغيّر ملكية المحتوى. عند اكتشاف مصدر HDR أو 10-bit، يوقف المحرك التحويل بدلاً من خفض جودة الألوان بصمت.</p>
 </main>
 </body>
 </html>
