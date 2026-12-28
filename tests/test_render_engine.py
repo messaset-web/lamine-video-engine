@@ -269,7 +269,7 @@ class EditorialRenderIntegrationTests(unittest.TestCase):
             }])
             subprocess.run([
                 "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
-                "-i", str(output), "-vn", "-af", "pan=mono|c0=FL", "-ar", "48000",
+                "-i", str(output), "-vn", "-ac", "1", "-ar", "48000",
                 "-f", "s16le", str(decoded),
             ], check=True, capture_output=True, text=True)
             samples = array.array("h")
@@ -439,7 +439,7 @@ class EditorialRenderIntegrationTests(unittest.TestCase):
                 subprocess.run([
                     "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
                     "-i", str(media), "-vn",
-                    *(["-af", "pan=mono|c0=FL"] if media == output else ["-ac", "1"]),
+                    "-ac", "1",
                     "-ar", "48000", "-f", "s16le", str(destination),
                 ], check=True, capture_output=True, text=True)
 
