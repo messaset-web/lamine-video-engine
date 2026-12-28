@@ -18,6 +18,28 @@ class VideoEngineTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("محرك هندسة الفيديو".encode(), response.data)
 
+    def test_analyze_endpoint_returns_preflight_metadata(self):
+        import io
+        from unittest.mock import patch
+        info = {"duration": 2.0, "width": 640, "height": 360, "video_codec": "h264"}
+        with patch("app.run_probe", return_value=info):
+            response = self.client.post(
+                "/analyze",
+                data={"video": (io.BytesIO(b"valid-test-file"), "sample.mp4")},
+                content_type="multipart/form-data",
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["analysis"], info)
+
+    def test_analyze_endpoint_rejects_unsupported_file(self):
+        import io
+        response = self.client.post(
+            "/analyze",
+            data={"video": (io.BytesIO(b"not-video"), "sample.exe")},
+            content_type="multipart/form-data",
+        )
+        self.assertEqual(response.status_code, 415)
+
     def test_video_dimension_validation_rejects_unknown_dimensions(self):
         with self.assertRaisesRegex(ValueError, "أبعاد الفيديو"):
             engine.validate_video_dimensions({"width": 0, "height": 1080})
