@@ -44,9 +44,11 @@ class EditorialRenderIntegrationTests(unittest.TestCase):
                 "format=gray",
                 "-frames:v", "1", "-f", "rawvideo", "pipe:1",
             ], check=True, capture_output=True)
-            # Navy background is dark; rendered white Arabic glyphs are bright.
-            bright_pixels = sum(value > 180 for value in frame.stdout)
-            self.assertGreater(bright_pixels, 100,
+            # Navy has a grayscale luma near 38. Count pixels clearly brighter
+            # than that background so anti-aliased Arabic strokes are included;
+            # requiring pure-white pixels would reject thin glyph edges.
+            visible_glyph_pixels = sum(value > 60 for value in frame.stdout)
+            self.assertGreater(visible_glyph_pixels, 100,
                                "Arabic title did not produce visible glyph pixels")
 
             probe = subprocess.run([
