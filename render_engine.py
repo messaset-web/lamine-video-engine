@@ -41,6 +41,21 @@ def write_ass_overlays(path, segments):
     Path(path).write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def _validate_asset(path, expected_type, title):
+    """Reject mislabeled or corrupt uploads before starting the full render."""
+    try:
+        probe = subprocess.run(
+            ["ffprobe", "-v", "error", "-show_entries", "stream=codec_type",
+             "-of", "csv=p=0", str(path)],
+            capture_output=True, text=True, timeout=20, check=True
+        )
+    except (subprocess.SubprocessError, OSError) as exc:
+        raise ValueError(f"Invalid media asset for segment: {title}") from exc
+    stream_types = [line.strip() for line in probe.stdout.splitlines() if line.strip()]
+    if expected_type not in stream_types:
+        raise ValueError(f"Uploaded asset has no {expected_type} stream: {title}")
+
+
 def render_editorial_timeline(source, output, segments, *, timeout=900):
     """Render timed text, still-image overlays, and separately uploaded voiceover clips."""
     if not segments:
@@ -62,9 +77,11 @@ def render_editorial_timeline(source, output, segments, *, timeout=900):
     for item in image_segments:
         if Path(item["asset_path"]).suffix.lower() not in {".png", ".jpg", ".jpeg", ".webp"}:
             raise ValueError("Image additions must be PNG, JPG, JPEG, or WEBP files")
+        _validate_asset(item["asset_path"], "video", item["title"])
     for item in audio_segments:
         if Path(item["asset_path"]).suffix.lower() not in {".mp3", ".wav", ".m4a", ".aac", ".ogg"}:
             raise ValueError("Voiceover additions must be MP3, WAV, M4A, AAC, or OGG files")
+        _validate_asset(item["asset_path"], "audio", item["title"])
 
     command = ["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
                "-i", str(source)]
