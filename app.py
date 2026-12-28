@@ -20,16 +20,17 @@ logging.basicConfig(level=logging.INFO)
 ALLOWED = {".mp4", ".mov", ".mkv", ".webm", ".avi", ".m4v"}
 PROFILES = {
     "auto": {"label": "ذكي تلقائي"},
-    "balanced": {"crf": "20", "preset": "medium", "label": "متوازن"},
-    "quality": {"crf": "17", "preset": "slow", "label": "جودة عالية"},
-    "compact": {"crf": "25", "preset": "medium", "label": "حجم أصغر"},
+    "balanced": {"crf": "19", "preset": "slow", "label": "متوازن دقيق"},
+    "quality": {"crf": "16", "preset": "slow", "label": "أعلى جودة"},
+    "compact": {"crf": "23", "preset": "medium", "label": "حجم أصغر"},
 }
 
 
 def run_probe(path):
     command = [
         "ffprobe", "-v", "error", "-show_entries",
-        "format=duration,size,format_name:stream=codec_type,codec_name,width,height,bit_rate,avg_frame_rate",
+        "format=duration,size,format_name:stream=codec_type,codec_name,width,height,"
+        "bit_rate,avg_frame_rate,pix_fmt,color_transfer,color_primaries,channels,sample_rate",
         "-of", "json", str(path)
     ]
     result = subprocess.run(command, capture_output=True, text=True, timeout=45, check=True)
@@ -37,36 +38,40 @@ def run_probe(path):
     fmt = data.get("format", {})
     streams = data.get("streams", [])
     video = next((s for s in streams if s.get("codec_type") == "video"), None)
-    audio = next((s for s in streams if s.get("codec_type") == "audio"), {})
+    audios = [s for s in streams if s.get("codec_type") == "audio"]
     if not video:
         raise ValueError("No video stream found")
+    transfer = (video.get("color_transfer") or "").lower()
+    pixel_format = (video.get("pix_fmt") or "").lower()
+    hdr = transfer in {"smpte2084", "arib-std-b67"} or "10" in pixel_format or "12" in pixel_format
     return {
-        "duration": round(float(fmt.get("duration") or 0), 1),
+        "duration": round(float(fmt.get("duration") or 0), 2),
         "size_mb": round(int(fmt.get("size") or path.stat().st_size) / 1048576, 2),
         "format": fmt.get("format_name", "غير معروف"),
         "video_codec": video.get("codec_name", "غير معروف"),
-        "audio_codec": audio.get("codec_name", "لا يوجد"),
+        "audio_codec": audios[0].get("codec_name", "لا يوجد") if audios else "لا يوجد",
+        "audio_streams": len(audios),
         "width": int(video.get("width") or 0),
         "height": int(video.get("height") or 0),
         "fps": video.get("avg_frame_rate", "غير معروف"),
+        "pixel_format": pixel_format,
+        "hdr": hdr,
     }
 
 
 def choose_auto_profile(info):
-    # Adaptive quality preset based on source dimensions; preserves source resolution.
-    height = info.get("height", 0)
-    if height >= 2160:
-        return {"crf": "19", "preset": "medium", "label": "ذكي تلقائي · 4K"}
-    if height >= 1080:
-        return {"crf": "20", "preset": "medium", "label": "ذكي تلقائي · HD"}
-    if height >= 720:
-        return {"crf": "21", "preset": "medium", "label": "ذكي تلقائي · 720p"}
-    return {"crf": "22", "preset": "fast", "label": "ذكي تلقائي · دقة منخفضة"}
+    # Keep source dimensions and frame cadence; select quality level by source size.
+    pixels = info.get("width", 0) * info.get("height", 0)
+    if pixels >= 3840 * 2160:
+        return {"crf": "17", "preset": "slow", "label": "ذكي تلقائي · 4K"}
+    if pixels >= 1920 * 1080:
+        return {"crf": "18", "preset": "slow", "label": "ذكي تلقائي · HD"}
+    return {"crf": "19", "preset": "medium", "label": "ذكي تلقائي"}
 
 
 @app.get("/health")
 def health():
-    return {"status": "ok"}, 200
+    return {"status": "ok", "engine": "lamine-video-v2"}, 200
 
 
 @app.get("/")
@@ -98,29 +103,47 @@ def process():
         if source.stat().st_size == 0:
             raise ValueError("empty upload")
         original = run_probe(source)
+
+        # Refuse conversions that would silently downgrade HDR/10-bit source material.
+        if original["hdr"]:
+            flash("اكتشف المحرك فيديو HDR أو 10-bit. أوقف التحويل لحماية الألوان والتدرج؛ دعم هذا النوع يحتاج مسار ترميز متخصصاً.")
+            return redirect(url_for("index"))
+
         profile = choose_auto_profile(original) if profile_key == "auto" else PROFILES[profile_key]
         command = [
             "ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(source),
-            "-map", "0:v:0", "-map", "0:a:0?",
+            "-map", "0:v:0", "-map", "0:a?",
             "-c:v", "libx264", "-preset", profile["preset"], "-crf", profile["crf"],
-            "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k",
-            "-movflags", "+faststart", "-map_metadata", "-1", "-map_chapters", "-1",
+            "-pix_fmt", "yuv420p", "-fps_mode", "passthrough",
+            "-c:a", "aac", "-b:a", "256k",
+            "-map_metadata", "0", "-map_chapters", "0",
+            "-max_muxing_queue_size", "2048", "-movflags", "+faststart",
             str(output)
         ]
         subprocess.run(command, capture_output=True, text=True, timeout=3600, check=True)
         if not output.exists() or output.stat().st_size == 0:
             raise RuntimeError("FFmpeg produced no output")
+
         processed = run_probe(output)
+        # Verify that the essential visual timeline geometry was not altered.
+        if (processed["width"], processed["height"]) != (original["width"], original["height"]):
+            raise RuntimeError("Output dimensions differ from source")
+        if original["duration"] and abs(processed["duration"] - original["duration"]) > max(1.0, original["duration"] * 0.01):
+            raise RuntimeError("Output duration differs from source")
+
         success = True
         response = send_file(
             output, as_attachment=True, download_name="lamine_processed_video.mp4",
             mimetype="video/mp4"
         )
         response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Lamine-Engine"] = "faithful-encoding-v2"
         response.call_on_close(lambda: shutil.rmtree(workdir, ignore_errors=True))
         app.logger.info(
-            "Processed job=%s profile=%s source_mb=%.2f output_mb=%.2f",
-            job, profile["label"], original["size_mb"], processed["size_mb"]
+            "Processed job=%s profile=%s source_mb=%.2f output_mb=%.2f "
+            "resolution=%sx%s audio_tracks=%s duration=%.2fs",
+            job, profile["label"], original["size_mb"], processed["size_mb"],
+            processed["width"], processed["height"], processed["audio_streams"], processed["duration"]
         )
         return response
     except subprocess.TimeoutExpired:
@@ -128,7 +151,7 @@ def process():
         flash("استغرقت المعالجة وقتاً أطول من الحد المسموح. جرّب ملفاً أقصر أو أصغر.")
     except Exception:
         app.logger.exception("Video processing failed for job %s", job)
-        flash("تعذرت معالجة الملف. قد يكون تالفاً أو غير مدعوم.")
+        flash("تعذرت المعالجة أو فشل فحص سلامة الناتج. لم يتم تسليم ملف غير متحقق منه.")
     finally:
         source.unlink(missing_ok=True)
         if not success:
