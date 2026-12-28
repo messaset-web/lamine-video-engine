@@ -82,8 +82,8 @@ def render_editorial_timeline(source, output, segments, *, timeout=900):
         next_video = f"v{index}"
         start, end = item["start_seconds"], item["end_seconds"]
         filters.append(
-            f"[{index}:v]scale=iw*min(1\\,640/iw\\,360/ih):"
-            f"ih*min(1\\,640/iw\\,360/ih),format=rgba[img{index}]"
+            f"[{index}:v]scale=iw*min(1\\,min(640/iw\\,360/ih)):"
+            f"ih*min(1\\,min(640/iw\\,360/ih)),format=rgba[img{index}]"
         )
         filters.append(
             f"[{current_video}][img{index}]overlay=W-w-32:H-h-32:"
