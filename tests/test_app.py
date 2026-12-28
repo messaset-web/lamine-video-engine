@@ -67,7 +67,7 @@ class VideoEngineTests(unittest.TestCase):
     def test_auto_profile_for_4k(self):
         profile = engine.choose_auto_profile({"width": 3840, "height": 2160})
         self.assertEqual(profile["crf"], "17")
-        self.assertEqual(profile["preset"], "slow")
+        self.assertEqual(profile["preset"], "medium")
 
     def test_auto_profile_for_hd(self):
         profile = engine.choose_auto_profile({"width": 1920, "height": 1080})
