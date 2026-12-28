@@ -16,12 +16,13 @@ class EditorialRenderRouteTests(unittest.TestCase):
         self.addCleanup(engine.app.config.__setitem__, "MAX_CONTENT_LENGTH", previous_limit)
         engine.app.config["MAX_CONTENT_LENGTH"] = 512
         response = self.client.post(
-            "/process",
+            "/render",
             data={"video": (io.BytesIO(b"x" * 2048), "large.mp4")},
             content_type="multipart/form-data",
+            follow_redirects=True,
         )
-        self.assertEqual(response.status_code, 302)
-        self.assertTrue(response.headers["Location"].endswith("/"))
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("حجم الرفع يتجاوز الحد المسموح به", response.get_data(as_text=True))
 
     @patch("app.render_editorial_timeline")
     @patch("app.run_probe")
