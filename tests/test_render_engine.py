@@ -38,17 +38,24 @@ class EditorialRenderIntegrationTests(unittest.TestCase):
             ], check=True, capture_output=True, text=True)
             self.assertIn("Noto Sans Arabic", font.stdout)
 
-            frame = subprocess.run([
-                "ffmpeg", "-hide_banner", "-loglevel", "error", "-ss", "1.0",
-                "-i", str(output), "-vf",
-                "format=gray",
-                "-frames:v", "1", "-f", "rawvideo", "pipe:1",
-            ], check=True, capture_output=True)
-            # Navy has a grayscale luma near 38. Count pixels clearly brighter
-            # than that background so anti-aliased Arabic strokes are included;
-            # requiring pure-white pixels would reject thin glyph edges.
-            visible_glyph_pixels = sum(value > 60 for value in frame.stdout)
-            self.assertGreater(visible_glyph_pixels, 100,
+            def decode_gray_frame(path):
+                return subprocess.run([
+                    "ffmpeg", "-hide_banner", "-loglevel", "error", "-ss", "1.0",
+                    "-i", str(path), "-vf", "format=gray",
+                    "-frames:v", "1", "-f", "rawvideo", "pipe:1",
+                ], check=True, capture_output=True).stdout
+
+            source_frame = decode_gray_frame(source)
+            rendered_frame = decode_gray_frame(output)
+            self.assertEqual(len(source_frame), len(rendered_frame))
+            # Compare against the same source frame: this avoids assumptions
+            # about the background's exact luma after H.264 encoding. Bright
+            # glyph strokes must create a substantial number of changed pixels.
+            changed_glyph_pixels = sum(
+                abs(before - after) > 45
+                for before, after in zip(source_frame, rendered_frame)
+            )
+            self.assertGreater(changed_glyph_pixels, 100,
                                "Arabic title did not produce visible glyph pixels")
 
             probe = subprocess.run([
