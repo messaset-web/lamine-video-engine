@@ -275,6 +275,55 @@ class EditorialRenderRouteTests(unittest.TestCase):
 
     @patch("app.render_editorial_timeline")
     @patch("app.run_probe")
+    def test_render_route_rejects_oversized_image_asset(self, probe, render):
+        probe.return_value = {
+            "duration": 12.0, "width": 640, "height": 360, "video_streams": 1,
+            "audio_streams": 0, "subtitle_streams": 0, "other_streams": 0, "hdr": False,
+        }
+        previous = engine.MAX_IMAGE_ASSET_BYTES
+        engine.MAX_IMAGE_ASSET_BYTES = 8
+        self.addCleanup(setattr, engine, "MAX_IMAGE_ASSET_BYTES", previous)
+        response = self.client.post(
+            "/render",
+            data={
+                "video": (io.BytesIO(b"source-video"), "source.mp4"),
+                "start_1": "1", "end_1": "4", "type_1": "image",
+                "title_1": "Oversized image upload",
+                "asset_1": (io.BytesIO(b"x" * 16), "overlay.png"),
+            },
+            content_type="multipart/form-data", follow_redirects=True,
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("حجم ملف الإضافة يتجاوز الحد المسموح".encode(), response.data)
+        render.assert_not_called()
+
+    @patch("app.render_editorial_timeline")
+    @patch("app.run_probe")
+    def test_render_route_rejects_oversized_voiceover_asset(self, probe, render):
+        probe.return_value = {
+            "duration": 12.0, "width": 640, "height": 360, "video_streams": 1,
+            "audio_streams": 0, "subtitle_streams": 0, "other_streams": 0, "hdr": False,
+        }
+        previous = engine.MAX_VOICEOVER_ASSET_BYTES
+        engine.MAX_VOICEOVER_ASSET_BYTES = 8
+        self.addCleanup(setattr, engine, "MAX_VOICEOVER_ASSET_BYTES", previous)
+        response = self.client.post(
+            "/render",
+            data={
+                "video": (io.BytesIO(b"source-video"), "source.mp4"),
+                "start_1": "1", "end_1": "4", "type_1": "voiceover",
+                "title_1": "Oversized voiceover upload",
+                "asset_1": (io.BytesIO(b"x" * 16), "narration.wav"),
+            },
+            content_type="multipart/form-data", follow_redirects=True,
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("حجم ملف الإضافة يتجاوز الحد المسموح".encode(), response.data)
+        render.assert_not_called()
+
+
+    @patch("app.render_editorial_timeline")
+    @patch("app.run_probe")
     def test_render_route_rejects_empty_uploaded_asset(self, probe, render):
         probe.return_value = {
             "duration": 12.0, "width": 640, "height": 360, "video_streams": 1,
