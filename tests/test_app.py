@@ -139,5 +139,6 @@ class PreflightAnalysisMarkupTests(unittest.TestCase):
         self.assertIn("فحص أولي فقط", html)
         self.assertIn("let analysisRequest=0", html)
         self.assertIn("a.audio_streams>1", html)
+        self.assertIn("مسارات الصوت", html)
         self.assertIn("file.size>200*1024*1024", html)
 
