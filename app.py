@@ -14,6 +14,7 @@ from werkzeug.utils import secure_filename
 
 from originality import build_provenance_manifest
 from editorial_plan import build_editorial_plan, build_timeline
+from render_engine import render_title_overlays
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
@@ -326,6 +327,57 @@ def create_timeline():
         flash("تعذر إنشاء مخطط التوقيت.")
     finally:
         shutil.rmtree(workdir, ignore_errors=True)
+    return redirect(url_for("index"))
+
+
+
+@app.post("/render")
+def render_editorial_video():
+    upload = request.files.get("video")
+    if not upload or not upload.filename:
+        flash("اختر ملف فيديو أولاً.")
+        return redirect(url_for("index"))
+    suffix = Path(secure_filename(upload.filename)).suffix.lower()
+    if suffix not in ALLOWED:
+        flash("صيغة الملف غير مدعومة.")
+        return redirect(url_for("index"))
+
+    workdir = Path(tempfile.mkdtemp(prefix="lamine-render-"))
+    source = workdir / f"source{suffix}"
+    output = workdir / "lamine_editorial_render.mp4"
+    try:
+        upload.save(source)
+        if source.stat().st_size == 0:
+            raise ValueError("empty upload")
+        info = run_probe(source)
+        if float(info.get("duration", 0)) > 300:
+            raise ValueError("المرحلة الأولى تدعم فيديو لا تتجاوز مدته خمس دقائق.")
+        segments = []
+        for index in range(1, 13):
+            kind = request.form.get(f"type_{index}", "").strip()
+            if not kind:
+                continue
+            segments.append({
+                "start": request.form.get(f"start_{index}", ""),
+                "end": request.form.get(f"end_{index}", ""),
+                "type": kind,
+                "title": request.form.get(f"title_{index}", ""),
+                "notes": request.form.get(f"notes_{index}", ""),
+            })
+        timeline = build_timeline(info, segments)
+        render_title_overlays(source, output, timeline["segments"])
+        response = send_file(
+            output, as_attachment=True, download_name="lamine_editorial_video.mp4",
+            mimetype="video/mp4"
+        )
+        response.call_on_close(lambda: shutil.rmtree(workdir, ignore_errors=True))
+        return response
+    except ValueError as exc:
+        flash(str(exc))
+    except Exception:
+        app.logger.exception("Editorial video rendering failed")
+        flash("تعذر تركيب الفيديو. راجع سجل المعالجة أو جرّب ملفاً أقصر.")
+    shutil.rmtree(workdir, ignore_errors=True)
     return redirect(url_for("index"))
 
 
