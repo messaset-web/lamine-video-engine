@@ -400,5 +400,41 @@ class TimelinePreviewMarkupTests(unittest.TestCase):
         self.assertIn("URL.revokeObjectURL(voiceUrl)", html)
 
 
+    @patch("app.render_editorial_timeline")
+    @patch("app.run_probe")
+    def test_render_route_accepts_overlapping_title_and_voiceover_layers(self, probe, render):
+        probe.side_effect = [
+            {"duration": 12.0, "width": 640, "height": 360, "video_streams": 1,
+             "audio_streams": 0, "subtitle_streams": 0, "other_streams": 0, "hdr": False},
+            {"duration": 12.0, "width": 640, "height": 360, "video_streams": 1,
+             "audio_streams": 1, "subtitle_streams": 0, "other_streams": 0, "hdr": False},
+        ]
+
+        def create_output(source, output, segments):
+            output.write_bytes(b"mock-overlapping-editorial-output")
+            return output
+
+        render.side_effect = create_output
+        response = self.client.post(
+            "/render",
+            data={
+                "video": (io.BytesIO(b"source-video"), "source.mp4"),
+                "start_1": "0", "end_1": "5", "type_1": "title_card",
+                "title_1": "Opening title",
+                "start_2": "1", "end_2": "4", "type_2": "voiceover",
+                "title_2": "Original narration",
+                "asset_2": (io.BytesIO(b"voiceover-bytes"), "voice.wav"),
+            },
+            content_type="multipart/form-data",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.mimetype, "video/mp4")
+        rendered_segments = render.call_args.args[2]
+        self.assertEqual(
+            [(item["type"], item["start_seconds"], item["end_seconds"])
+             for item in rendered_segments],
+            [("title_card", 0.0, 5.0), ("voiceover", 1.0, 4.0)],
+        )
+
 if __name__ == "__main__":
     unittest.main()
