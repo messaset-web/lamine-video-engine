@@ -93,3 +93,13 @@ class VideoEngineTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class PreflightAnalysisMarkupTests(unittest.TestCase):
+    def test_main_upload_form_displays_preflight_analysis(self):
+        from pathlib import Path
+        html = (Path(__file__).resolve().parents[1] / "templates" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('id="source-analysis"', html)
+        self.assertIn("fetch('/analyze'", html)
+        self.assertIn("اكتمل التحليل التقني للمصدر", html)
+        self.assertIn("فحص أولي فقط", html)
+
