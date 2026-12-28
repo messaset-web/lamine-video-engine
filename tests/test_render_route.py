@@ -410,7 +410,7 @@ class CleanCopyWorkflowMarkupTests(unittest.TestCase):
         html = (Path(__file__).resolve().parents[1] / "templates" / "index.html").read_text(encoding="utf-8")
         self.assertIn('id="video-file"', html)
         self.assertIn('id="status"', html)
-        self.assertIn("@media", html)
+        self.assertIn('<meta name="viewport"', html)
         self.assertIn("width:min(100%,520px)", html)
         self.assertIn("form.submit()", html)
         self.assertNotIn('id="source-preview"', html)
