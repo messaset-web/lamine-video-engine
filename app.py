@@ -1,4 +1,5 @@
 import json
+import hashlib
 import logging
 import os
 import secrets
@@ -10,6 +11,8 @@ from pathlib import Path
 
 from flask import Flask, flash, redirect, render_template, request, send_file, url_for
 from werkzeug.utils import secure_filename
+
+from originality import build_provenance_manifest
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
@@ -92,6 +95,53 @@ def health():
 @app.get("/")
 def index():
     return render_template("index.html", profiles=PROFILES)
+
+
+@app.post("/inspect")
+def inspect_source():
+    upload = request.files.get("video")
+    rights_status = request.form.get("rights_status", "")
+    contribution = request.form.get("contribution", "")
+    if not upload or not upload.filename:
+        flash("اختر ملف فيديو أولاً.")
+        return redirect(url_for("index"))
+    suffix = Path(secure_filename(upload.filename)).suffix.lower()
+    if suffix not in ALLOWED:
+        flash("صيغة الملف غير مدعومة.")
+        return redirect(url_for("index"))
+
+    workdir = Path(tempfile.mkdtemp(prefix="lamine-inspect-"))
+    source = workdir / f"source{suffix}"
+    report = workdir / "lamine_provenance_report.json"
+    try:
+        upload.save(source)
+        if source.stat().st_size == 0:
+            raise ValueError("empty upload")
+        info = run_probe(source)
+        digest = hashlib.sha256()
+        with source.open("rb") as stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(chunk)
+        info["file_name"] = secure_filename(upload.filename)
+        info["sha256"] = digest.hexdigest()
+        info["size_bytes"] = source.stat().st_size
+        manifest = build_provenance_manifest(
+            info, rights_status=rights_status, contribution=contribution,
+            added_assets=[]
+        )
+        report.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+        response = send_file(report, as_attachment=True,
+                             download_name="lamine_provenance_report.json",
+                             mimetype="application/json")
+        response.call_on_close(lambda: shutil.rmtree(workdir, ignore_errors=True))
+        return response
+    except ValueError as exc:
+        flash(str(exc))
+    except Exception:
+        app.logger.exception("Source inspection failed")
+        flash("تعذر فحص المصدر أو إنشاء التقرير.")
+    shutil.rmtree(workdir, ignore_errors=True)
+    return redirect(url_for("index"))
 
 
 @app.post("/process")
