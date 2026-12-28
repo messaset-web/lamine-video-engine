@@ -397,6 +397,8 @@ def render_editorial_video():
             raise ValueError("الناتج لا يحتوي مسار فيديو واحداً سليماً؛ أوقف المحرك تسليمه.")
         if rendered.get("hdr", False):
             raise ValueError("تعذر التحقق من خصائص الألوان في الناتج؛ أوقف المحرك تسليمه.")
+        if rendered.get("subtitle_streams", 0) or rendered.get("other_streams", 0):
+            raise ValueError("يحتوي الناتج مسارات إضافية غير متوقعة؛ أوقف المحرك تسليمه.")
         if (rendered["width"], rendered["height"]) != (info["width"], info["height"]):
             raise ValueError("تغيّرت أبعاد الفيديو أثناء التركيب؛ أوقف المحرك تسليم الناتج.")
         if info["duration"] and abs(rendered["duration"] - info["duration"]) > max(1.0, info["duration"] * 0.01):
