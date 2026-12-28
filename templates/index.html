@@ -35,6 +35,32 @@ button:active{transform:scale(.99)}
 
 .preview-stage{position:relative;margin:12px 0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#000;min-height:90px}.preview-stage video{display:block;width:100%;max-height:360px;background:#000}.preview-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:7%;pointer-events:none;text-align:center;font-size:clamp(17px,4vw,30px);font-weight:bold;color:#fff;text-shadow:0 2px 8px #000;background:linear-gradient(transparent 45%,#0008)}.preview-overlay img{max-width:42%;max-height:42%;object-fit:contain;position:absolute;right:4%;bottom:7%;border:2px solid #fff;border-radius:8px;box-shadow:0 4px 18px #0009}.preview-overlay[hidden]{display:none}.timeline-item{cursor:pointer}.timeline-item:focus{outline:2px solid var(--gold);outline-offset:2px}
 .timeline-preview{margin-top:16px;padding:15px;border:1px solid var(--line);border-radius:14px;background:#07131c80}.timeline-preview h3{margin:0 0 8px;color:var(--gold);font-size:14px}.timeline-preview p{font-size:12px;color:var(--muted);line-height:1.7;margin:0 0 12px}.track{height:15px;border-radius:20px;background:#ffffff12;position:relative;overflow:hidden;margin:10px 0 14px}.track-segment{position:absolute;top:0;height:100%;border-radius:20px;background:linear-gradient(90deg,#9d8956,#e8d49b);min-width:3px}.timeline-list{display:grid;gap:7px}.timeline-item{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:#d8e0dc;border-bottom:1px solid #ffffff10;padding:7px 0}.timeline-item span:last-child{color:var(--gold);white-space:nowrap}.timeline-empty{font-size:12px;color:var(--muted);padding:8px 0}
+
+/* Touch-first layout refinements */
+button{min-height:48px;touch-action:manipulation}
+input,select,textarea{max-width:100%;min-width:0}
+input[type=file]{width:100%;font-size:14px}
+.timeline-item{min-height:42px;align-items:center;padding:9px 2px}
+.timeline-preview{min-width:0}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+@media(max-width:520px){
+ body{padding:8px;display:block}
+ main{width:100%;padding:18px 14px;border-radius:18px}
+ h1{font-size:27px;margin-top:18px}
+ .lead{font-size:14px;line-height:1.85}
+ .drop{padding:19px 12px}
+ .profiles{gap:8px}
+ .profile{padding:13px 7px}
+ .preview-stage video{max-height:48vh}
+ .preview-overlay{font-size:clamp(16px,5vw,24px)}
+ .timeline-preview{padding:12px}
+ .timeline-item{gap:8px;font-size:11px}
+ .timeline-item span:last-child{font-size:11px}
+ .feature{padding:10px;font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}
 </style>
 </head>
 <body>
