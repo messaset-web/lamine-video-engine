@@ -1,5 +1,6 @@
 """Editorial production-plan builder for LAMINE VIDEO ENGINE."""
 from datetime import datetime, timezone
+import math
 
 
 def build_editorial_plan(source_info, *, title, objective, audience, narration, source_notes):
@@ -47,8 +48,8 @@ def build_timeline(source_info, segments):
         duration = float(source_info.get("duration", 0))
     except (TypeError, ValueError):
         duration = 0
-    if duration <= 0:
-        raise ValueError("Source duration is unavailable; timeline cannot be validated")
+    if not math.isfinite(duration) or duration <= 0:
+        raise ValueError("Source duration is unavailable or invalid; timeline cannot be validated")
     if not isinstance(segments, list) or not 1 <= len(segments) <= 12:
         raise ValueError("Provide between 1 and 12 timeline segments")
 
@@ -65,6 +66,8 @@ def build_timeline(source_info, segments):
             end = float(segment.get("end"))
         except (TypeError, ValueError):
             raise ValueError(f"Segment {index}: start and end must be numbers")
+        if not math.isfinite(start) or not math.isfinite(end):
+            raise ValueError(f"Segment {index}: start and end must be finite numbers")
         if kind not in allowed_types:
             raise ValueError(f"Segment {index}: unsupported element type")
         if not isinstance(title, str) or not 2 <= len(title.strip()) <= 120:
