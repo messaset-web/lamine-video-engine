@@ -134,10 +134,10 @@ def choose_auto_profile(info):
     # Keep source dimensions and frame cadence; select quality level by source size.
     pixels = info.get("width", 0) * info.get("height", 0)
     if pixels >= 3840 * 2160:
-        return {"crf": "17", "preset": "veryfast", "label": "ذكي تلقائي · 4K"}
+        return {"crf": "20", "preset": "veryfast", "label": "ذكي تلقائي · 4K"}
     if pixels >= 1920 * 1080:
-        return {"crf": "18", "preset": "veryfast", "label": "ذكي تلقائي · HD"}
-    return {"crf": "19", "preset": "veryfast", "label": "ذكي تلقائي"}
+        return {"crf": "21", "preset": "veryfast", "label": "ذكي تلقائي · HD"}
+    return {"crf": "23", "preset": "veryfast", "label": "ذكي تلقائي"}
 
 
 @app.get("/health")
@@ -272,7 +272,7 @@ def process():
             "-c:v", "libx264", "-preset", profile["preset"], "-crf", profile["crf"],
             "-threads", "1", "-x264-params", "rc-lookahead=5:sync-lookahead=0:threads=1",
             "-pix_fmt", "yuv420p", "-fps_mode", "passthrough",
-            "-c:a", "aac", "-b:a", "256k",
+            *(["-c:a", "copy"] if original.get("audio_codec") == "aac" else ["-c:a", "aac", "-b:a", "128k"]),
             "-map_metadata", "0", "-map_chapters", "0",
             "-max_muxing_queue_size", "2048", "-movflags", "+faststart",
             str(output)
