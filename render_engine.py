@@ -138,8 +138,10 @@ def render_editorial_timeline(source, output, segments, *, timeout=900):
     command += ["-filter_complex", ";".join(filters), "-map", "[vout]"]
     if audio_labels or has_source_audio:
         command += ["-map", "[aout]"]
-    command += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
-                "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k",
+    command += ["-map_metadata", "0", "-map_chapters", "0",
+                "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
+                "-pix_fmt", "yuv420p", "-fps_mode", "passthrough",
+                "-c:a", "aac", "-b:a", "192k",
                 "-movflags", "+faststart", str(output)]
     try:
         subprocess.run(command, capture_output=True, text=True, timeout=timeout, check=True)
