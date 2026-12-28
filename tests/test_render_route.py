@@ -163,5 +163,16 @@ class EditorialRenderRouteTests(unittest.TestCase):
         render.assert_not_called()
 
 
+class TimelinePreviewMarkupTests(unittest.TestCase):
+    def test_editor_has_local_video_preview_and_timed_overlay(self):
+        html = (Path(__file__).resolve().parents[1] / "templates" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('id="source-preview"', html)
+        self.assertIn('id="preview-overlay"', html)
+        self.assertIn('sourceInput.addEventListener(\'change\'', html)
+        self.assertIn("video.addEventListener('timeupdate',updateOverlay)", html)
+        self.assertIn("video.currentTime=x.start", html)
+        self.assertIn("URL.revokeObjectURL", html)
+
+
 if __name__ == "__main__":
     unittest.main()
