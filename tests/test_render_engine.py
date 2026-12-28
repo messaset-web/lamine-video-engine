@@ -93,6 +93,22 @@ class EditorialRenderIntegrationTests(unittest.TestCase):
             self.assertTrue(any(s["codec_type"] == "video" for s in data["streams"]))
             self.assertTrue(any(s["codec_type"] == "audio" for s in data["streams"]))
             self.assertGreater(float(data["format"]["duration"]), 1.8)
+            self.assertLessEqual(float(data["format"]["duration"]), 2.1)
+
+            def sample_overlay_pixel(timestamp):
+                result = subprocess.run([
+                    "ffmpeg", "-hide_banner", "-loglevel", "error", "-ss", str(timestamp),
+                    "-i", str(output), "-vf", "crop=1:1:500:280,format=rgb24",
+                    "-frames:v", "1", "-f", "rawvideo", "pipe:1",
+                ], check=True, capture_output=True)
+                self.assertEqual(len(result.stdout), 3)
+                return tuple(result.stdout)
+
+            during_overlay = sample_overlay_pixel(1.0)
+            after_overlay = sample_overlay_pixel(1.7)
+            self.assertGreater(during_overlay[0], during_overlay[2])
+            self.assertGreater(during_overlay[1], during_overlay[2])
+            self.assertGreater(after_overlay[2], after_overlay[0])
 
     def test_mixes_multiple_voiceovers_when_source_has_no_audio(self):
         with tempfile.TemporaryDirectory() as directory:
