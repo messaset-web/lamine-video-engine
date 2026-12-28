@@ -72,7 +72,7 @@ input[type=file]{width:100%;font-size:14px}
 {% with messages = get_flashed_messages() %}{% for m in messages %}<div class="msg">{{m}}</div>{% endfor %}{% endwith %}
 <form action="/process" method="post" enctype="multipart/form-data">
 <div class="section">01 / ملف المصدر</div>
-<div class="drop"><strong>اختر فيديو من جهازك</strong><input type="file" name="video" accept=".mp4,.mov,.mkv,.webm,.avi,.m4v,video/*" required><div class="note">الحد الأقصى للملف: 200 ميغابايت.</div></div>
+<div class="drop"><strong>اختر فيديو من جهازك</strong><input type="file" name="video" accept=".mp4,.mov,.mkv,.webm,.avi,.m4v,video/*" required><div class="note">الحد الأقصى للملف: 200 ميغابايت. يدعم المحرك حالياً الفيديو حتى دقة 4K UHD ومدة 5 دقائق.</div></div>
 <div id="source-analysis" class="feature" role="status" aria-live="polite" style="display:none;margin-top:14px"></div>
 <div class="section" style="margin-top:22px">02 / أسلوب المعالجة</div>
 <div class="profiles">
