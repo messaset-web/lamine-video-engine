@@ -63,3 +63,11 @@ python app.py
 - يصدر ملف JSON بصيغة Edit Decision List يتضمن بصمة المصدر وترتيب العناصر ومددها.
 - هذا إصدار تخطيط وتحقق فقط؛ لا يركّب الصوت أو الصور ولا ينشئ MP4 مركباً بعد.
 - لا تُقبل الملفات كدليل ملكية، ولا يثبت مخطط التحرير حق استخدام المصدر أو الأصول الإضافية.
+
+## First-stage editorial rendering
+
+The Timeline Editor now offers a limited FFmpeg render action for creator-authored Arabic title cards, chapter labels, and short explanatory overlays. It uses an ASS subtitle layer with Noto Arabic fonts, keeps the original video duration and frame dimensions, maps the source audio when present, and exports an MP4. This is a real render stage, not a promise of platform originality or copyright clearance.
+
+The first render stage is intentionally limited to source videos up to five minutes and text overlays only. Voiceover and image segments remain planning-only until their own asset-upload and synchronization workflow is implemented. The engine does not add invisible frames, distort source media, or attempt to bypass automated copyright matching.
+
+CI includes a synthetic FFmpeg integration test that checks the rendered MP4's video and audio streams, dimensions, and duration.
