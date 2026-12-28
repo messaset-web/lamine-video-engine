@@ -227,6 +227,108 @@ def process():
     return redirect(url_for("index"))
 
 
+
+
+def _source_metadata(source):
+    info = run_probe(source)
+    digest = hashlib.sha256()
+    with source.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    info["file_name"] = source.name
+    info["sha256"] = digest.hexdigest()
+    info["size_bytes"] = source.stat().st_size
+    return info
+
+
+def _json_download(payload, filename, prefix):
+    workdir = Path(tempfile.mkdtemp(prefix=prefix))
+    report = workdir / filename
+    report.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    response = send_file(report, as_attachment=True, download_name=filename,
+                         mimetype="application/json")
+    response.call_on_close(lambda: shutil.rmtree(workdir, ignore_errors=True))
+    return response
+
+
+@app.post("/plan")
+def create_editorial_plan():
+    upload = request.files.get("video")
+    if not upload or not upload.filename:
+        flash("اختر ملف فيديو أولاً.")
+        return redirect(url_for("index"))
+    suffix = Path(secure_filename(upload.filename)).suffix.lower()
+    if suffix not in ALLOWED:
+        flash("صيغة الملف غير مدعومة.")
+        return redirect(url_for("index"))
+    workdir = Path(tempfile.mkdtemp(prefix="lamine-plan-"))
+    source = workdir / f"source{suffix}"
+    try:
+        upload.save(source)
+        if source.stat().st_size == 0:
+            raise ValueError("empty upload")
+        info = _source_metadata(source)
+        info["file_name"] = secure_filename(upload.filename)
+        plan = build_editorial_plan(
+            info, title=request.form.get("title", ""),
+            objective=request.form.get("objective", ""),
+            audience=request.form.get("audience", ""),
+            narration=request.form.get("narration", ""),
+            source_notes=request.form.get("source_notes", ""),
+        )
+        return _json_download(plan, "lamine_editorial_plan.json", "lamine-plan-export-")
+    except ValueError as exc:
+        flash(str(exc))
+    except Exception:
+        app.logger.exception("Editorial plan generation failed")
+        flash("تعذر إنشاء الخطة التحريرية.")
+    finally:
+        shutil.rmtree(workdir, ignore_errors=True)
+    return redirect(url_for("index"))
+
+
+@app.post("/timeline")
+def create_timeline():
+    upload = request.files.get("video")
+    if not upload or not upload.filename:
+        flash("اختر ملف فيديو أولاً.")
+        return redirect(url_for("index"))
+    suffix = Path(secure_filename(upload.filename)).suffix.lower()
+    if suffix not in ALLOWED:
+        flash("صيغة الملف غير مدعومة.")
+        return redirect(url_for("index"))
+    workdir = Path(tempfile.mkdtemp(prefix="lamine-timeline-"))
+    source = workdir / f"source{suffix}"
+    try:
+        upload.save(source)
+        if source.stat().st_size == 0:
+            raise ValueError("empty upload")
+        info = _source_metadata(source)
+        info["file_name"] = secure_filename(upload.filename)
+        segments = []
+        for index in range(1, 13):
+            kind = request.form.get(f"type_{index}", "").strip()
+            if not kind:
+                continue
+            segments.append({
+                "start": request.form.get(f"start_{index}", ""),
+                "end": request.form.get(f"end_{index}", ""),
+                "type": kind,
+                "title": request.form.get(f"title_{index}", ""),
+                "notes": request.form.get(f"notes_{index}", ""),
+            })
+        plan = build_timeline(info, segments)
+        return _json_download(plan, "lamine_timeline_edl.json", "lamine-timeline-export-")
+    except ValueError as exc:
+        flash(str(exc))
+    except Exception:
+        app.logger.exception("Timeline generation failed")
+        flash("تعذر إنشاء مخطط التوقيت.")
+    finally:
+        shutil.rmtree(workdir, ignore_errors=True)
+    return redirect(url_for("index"))
+
+
 @app.errorhandler(413)
 def too_large(_error):
     flash("حجم الملف يتجاوز الحد المسموح (200 ميغابايت).")
