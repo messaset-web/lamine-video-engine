@@ -104,6 +104,31 @@ class VideoEngineTests(unittest.TestCase):
         self.assertEqual(response.status_code, 413)
         self.assertIn("error", response.get_json())
 
+    def test_analyze_endpoint_returns_clear_error_for_corrupt_video(self):
+        import io
+        from unittest.mock import patch
+        with patch("app.run_probe", side_effect=ValueError("invalid media")):
+            response = self.client.post(
+                "/analyze",
+                data={"video": (io.BytesIO(b"not-a-real-video"), "sample.mp4")},
+                content_type="multipart/form-data",
+            )
+        self.assertEqual(response.status_code, 422)
+        self.assertIn("تحقق من سلامة الملف", response.get_json()["error"])
+
+    def test_analyze_endpoint_handles_probe_timeout(self):
+        import io
+        import subprocess
+        from unittest.mock import patch
+        with patch("app.run_probe", side_effect=subprocess.TimeoutExpired("ffprobe", 45)):
+            response = self.client.post(
+                "/analyze",
+                data={"video": (io.BytesIO(b"video-data"), "sample.mp4")},
+                content_type="multipart/form-data",
+            )
+        self.assertEqual(response.status_code, 422)
+        self.assertIn("الوقت المحدد", response.get_json()["error"])
+
     def test_analyze_endpoint_rejects_unsafe_dimensions(self):
         import io
         from unittest.mock import patch
