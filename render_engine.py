@@ -173,8 +173,9 @@ def render_editorial_timeline(source, output, segments, *, timeout=900):
             capture_output=True, text=True, timeout=20, check=True
         )
         has_source_audio = bool(probe.stdout.strip())
-    except (subprocess.SubprocessError, OSError):
-        has_source_audio = False
+    except (subprocess.SubprocessError, OSError) as exc:
+        # Never silently drop the source soundtrack when probing fails.
+        raise ValueError("Could not verify the source audio stream; rendering was stopped to protect the original audio.") from exc
 
     if audio_labels and has_source_audio:
         filters.append("[0:a]aresample=48000,aformat=channel_layouts=stereo,asetpts=PTS-STARTPTS[baseaudio]")
