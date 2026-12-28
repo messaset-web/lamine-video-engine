@@ -175,8 +175,9 @@ button:active{transform:scale(.99)}
    const file=sourceInput.files&&sourceInput.files[0];
    if(!file)return;
    if(sourceUrl)URL.revokeObjectURL(sourceUrl);
+   if(!file.type.startsWith('video/')){status.textContent='الملف المختار ليس ملف فيديو صالحاً للمعاينة.';return;}
    sourceUrl=URL.createObjectURL(file);video.src=sourceUrl;
-   status.textContent='تم تحميل المعاينة المحلية. استخدم التشغيل أو اختر عنصراً من القائمة للانتقال إلى بدايته.';
+   status.textContent='جارٍ قراءة مدة الفيديو وبيانات المعاينة...';
   });
  }
  function activeSegment(){
@@ -217,8 +218,16 @@ button:active{transform:scale(.99)}
   }
   overlay.hidden=overlay.childElementCount===0;
  }
- if(video)video.addEventListener('timeupdate',updateOverlay);
- if(video)video.addEventListener('seeked',updateOverlay);
+ if(video){
+  video.addEventListener('loadedmetadata',()=>{
+   const duration=video.duration;
+   status.textContent=Number.isFinite(duration)?'مدة المصدر: '+duration.toFixed(2)+' ثانية. ستُعلّم العناصر التي تتجاوز نهاية الفيديو.':'تعذر قراءة مدة الفيديو. تحقق من الملف المختار.';
+   refresh();
+  });
+  video.addEventListener('error',()=>{status.textContent='تعذرت قراءة معاينة هذا الملف. جرّب MP4 بترميز متوافق.';});
+  video.addEventListener('timeupdate',updateOverlay);
+  video.addEventListener('seeked',updateOverlay);
+ }
  const list=document.getElementById('timeline-list');
  if(!track||!list)return;
  const labels={voiceover:'تعليق صوتي',title_card:'بطاقة عنوان',image:'صورة',chapter:'فصل',explanation:'شرح'};
@@ -231,8 +240,9 @@ button:active{transform:scale(.99)}
    const end=parseFloat(document.querySelector('[name="end_'+i+'"]')?.value);
    const title=(document.querySelector('[name="title_'+i+'"]')?.value||'').trim();
    if(!type&&!Number.isFinite(start)&&!Number.isFinite(end))continue;
-   if(!type||!Number.isFinite(start)||!Number.isFinite(end)||start<0||end<=start){
-    items.push({invalid:true,index:i,type,start,end,title});
+   const duration=video&&Number.isFinite(video.duration)?video.duration:null;
+   if(!type||!Number.isFinite(start)||!Number.isFinite(end)||start<0||end<=start||(duration!==null&&end>duration)){
+    items.push({invalid:true,index:i,type,start,end,title,reason:duration!==null&&Number.isFinite(end)&&end>duration?'يتجاوز مدة الفيديو':'راجع البداية والنهاية'});
    }else items.push({index:i,type,start,end,title});
   }
   track.replaceChildren();list.replaceChildren();
@@ -249,7 +259,7 @@ button:active{transform:scale(.99)}
    const row=document.createElement('div');row.className='timeline-item';
    const name=document.createElement('span');
    name.textContent=x.invalid?'عنصر '+x.index+' · توقيت غير مكتمل':(labels[x.type]||x.type)+' · '+(x.title||'دون عنوان');
-   const time=document.createElement('span');time.textContent=x.invalid?'راجع البداية والنهاية':x.start.toFixed(2)+'–'+x.end.toFixed(2)+' ث';
+   const time=document.createElement('span');time.textContent=x.invalid?(x.reason||'راجع البداية والنهاية'):x.start.toFixed(2)+'–'+x.end.toFixed(2)+' ث';
    row.tabIndex=0;row.setAttribute('role','button');row.setAttribute('aria-label','انتقل إلى بداية العنصر '+x.index);
    const seek=()=>{if(video&&Number.isFinite(x.start)){video.currentTime=x.start;video.play().catch(()=>{});}};
    row.addEventListener('click',seek);row.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();seek();}});
