@@ -157,5 +157,5 @@ def render_editorial_timeline(source, output, segments, *, timeout=900):
 
 
 def render_title_overlays(source, output, segments, *, timeout=900):
-    """Backward-compatible wrapper for text-only rendering."""
+    """Compatibility wrapper retained for earlier text-overlay integrations."""
     return render_editorial_timeline(source, output, segments, timeout=timeout)
