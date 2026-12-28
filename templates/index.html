@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LAMINE VIDEO ENGINE</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 15% 10%,#193b48 0,transparent 34%),linear-gradient(145deg,#07131d,#101e2a 60%,#142c32);font-family:Tahoma,Arial,sans-serif;color:#f3f2e9;display:grid;place-items:center;padding:22px}
+main{width:min(100%,620px);border:1px solid #b5a77b55;background:#101d25ed;border-radius:24px;padding:28px;box-shadow:0 24px 80px #0008}
+.brand{color:#d7c58e;letter-spacing:2px;font-size:13px}
+h1{font-size:clamp(25px,6vw,38px);margin:12px 0 8px}
+p{color:#b9c6c7;line-height:1.8}
+.drop{margin:24px 0;border:1px dashed #b5a77b99;border-radius:16px;padding:24px;text-align:center;background:#ffffff08}
+input{max-width:100%;margin-top:16px;color:#dce5e5}
+button{width:100%;border:0;border-radius:12px;padding:15px;background:linear-gradient(110deg,#c8b477,#e3d6a8);color:#14202a;font-weight:bold;font-size:16px}
+.note{font-size:12px;color:#9eacad;margin-top:18px}
+.msg{background:#4b3425;padding:10px;border-radius:10px;margin:12px 0}
+</style>
+</head>
+<body>
+<main>
+<div class="brand">LAMINE · VIDEO LAB</div>
+<h1>محرك معالجة الفيديو</h1>
+<p>إعادة ترميز الفيديو إلى MP4 متوافق، مع معالجة الصوت وإزالة البيانات الوصفية غير الضرورية.</p>
+{% with messages = get_flashed_messages() %}{% for m in messages %}<div class="msg">{{m}}</div>{% endfor %}{% endwith %}
+<form action="/process" method="post" enctype="multipart/form-data">
+<div class="drop">
+<strong>اختر الفيديو المراد معالجته</strong><br>
+<input type="file" name="video" accept="video/*" required>
+</div>
+<button type="submit">بدء المعالجة</button>
+</form>
+<div class="note">تنبيه: إعادة الترميز لا تزيل حقوق النشر ولا تضمن تفادي أنظمة المطابقة مثل YouTube Content ID. استخدم محتوى تملك حقوقه أو لديك ترخيص له.</div>
+</main>
+</body>
+</html>
