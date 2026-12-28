@@ -18,6 +18,17 @@ class VideoEngineTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("محرك هندسة الفيديو".encode(), response.data)
 
+    def test_video_dimension_validation_rejects_unknown_dimensions(self):
+        with self.assertRaisesRegex(ValueError, "أبعاد الفيديو"):
+            engine.validate_video_dimensions({"width": 0, "height": 1080})
+
+    def test_video_dimension_validation_rejects_excessive_pixel_count(self):
+        with self.assertRaisesRegex(ValueError, "تتجاوز حدود المعالجة"):
+            engine.validate_video_dimensions({"width": 12000, "height": 12000})
+
+    def test_video_dimension_validation_accepts_standard_4k(self):
+        engine.validate_video_dimensions({"width": 3840, "height": 2160})
+
     def test_auto_profile_for_4k(self):
         profile = engine.choose_auto_profile({"width": 3840, "height": 2160})
         self.assertEqual(profile["crf"], "17")
