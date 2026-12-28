@@ -3,392 +3,62 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#091821">
-<title>LAMINE VIDEO ENGINE</title>
+<meta name="theme-color" content="#101d27">
+<title>LAMINE · VIDEO ENGINE</title>
 <style>
-:root{color-scheme:dark;--gold:#d8c58d;--muted:#a9b9bb;--line:#d8c58d40}
+:root{color-scheme:dark;--gold:#d8c58d;--muted:#b4c0c2}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 12% 8%,#1b4851 0,transparent 34%),radial-gradient(ellipse at 90% 90%,#263e39 0,transparent 35%),linear-gradient(145deg,#07131c,#10232d 58%,#0b191f);font-family:Tahoma,Arial,sans-serif;color:#f3f1e9;padding:24px;display:grid;place-items:center}
-main{width:min(100%,720px);border:1px solid var(--line);background:linear-gradient(145deg,#142630f5,#0b1821f5);border-radius:26px;padding:clamp(20px,5vw,38px);box-shadow:0 28px 90px #0008}
-.brand{display:flex;align-items:center;gap:12px;color:var(--gold);font-size:12px;letter-spacing:2px}
-.mark{width:38px;height:38px;border:1px solid #d8c58d99;border-radius:12px;display:grid;place-items:center;font-weight:bold;font-size:19px}
-h1{font-size:clamp(26px,6vw,39px);margin:22px 0 8px;letter-spacing:-1px}
-.lead{color:var(--muted);line-height:1.9;margin:0}
-.rule{height:1px;background:linear-gradient(90deg,transparent,var(--line),transparent);margin:24px 0}
-.section{font-size:14px;color:var(--gold);margin-bottom:12px}
-.drop{border:1px dashed #d8c58d80;border-radius:17px;padding:24px 18px;text-align:center;background:#ffffff06}
-.drop strong{display:block;margin-bottom:10px}
-input[type=file]{max-width:100%;color:#dce5e5}
-.profiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:16px 0 22px}
-.profile{border:1px solid #ffffff20;background:#ffffff08;border-radius:13px;padding:14px 10px;text-align:center;cursor:pointer;color:#e8e8df}
-.profile:has(input:checked){border-color:#d8c58d;background:#d8c58d15}
-.profile input{accent-color:#d8c58d}
-.profile span{display:block;margin-top:7px;font-size:13px}
-button{width:100%;border:0;border-radius:13px;padding:16px;background:linear-gradient(110deg,#c8b477,#eee0b0);color:#14202a;font-weight:bold;font-size:16px;cursor:pointer}
-button:active{transform:scale(.99)}
-.note{font-size:12px;color:#9eacad;line-height:1.8;margin-top:19px}
-.msg{background:#513c2b;border:1px solid #d8a96b55;padding:11px 13px;border-radius:10px;margin:14px 0}
-.features{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:20px}
-.feature{padding:13px;border:1px solid #ffffff12;border-radius:12px;color:#c4d0ce;font-size:12px;line-height:1.7;background:#ffffff04}
-.feature b{display:block;color:#e9dfbd;font-size:13px;margin-bottom:3px}
-@media(max-width:480px){body{padding:12px}.features{grid-template-columns:1fr 1fr}}
-
-.preview-stage{position:relative;margin:12px 0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#000;min-height:90px}.preview-stage video{display:block;width:100%;max-height:360px;background:#000}.preview-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:7%;pointer-events:none;text-align:center;font-size:clamp(17px,4vw,30px);font-weight:bold;color:#fff;text-shadow:0 2px 8px #000;background:linear-gradient(transparent 45%,#0008)}.preview-overlay img{max-width:42%;max-height:42%;object-fit:contain;position:absolute;right:4%;bottom:7%;border:2px solid #fff;border-radius:8px;box-shadow:0 4px 18px #0009}.preview-overlay[hidden]{display:none}.timeline-item{cursor:pointer}.timeline-item:focus{outline:2px solid var(--gold);outline-offset:2px}
-.timeline-preview{margin-top:16px;padding:15px;border:1px solid var(--line);border-radius:14px;background:#07131c80}.timeline-preview h3{margin:0 0 8px;color:var(--gold);font-size:14px}.timeline-preview p{font-size:12px;color:var(--muted);line-height:1.7;margin:0 0 12px}.track{height:15px;border-radius:20px;background:#ffffff12;position:relative;overflow:hidden;margin:10px 0 14px}.track-segment{position:absolute;top:0;height:100%;border-radius:20px;background:linear-gradient(90deg,#9d8956,#e8d49b);min-width:3px}.timeline-list{display:grid;gap:7px}.timeline-item{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:#d8e0dc;border-bottom:1px solid #ffffff10;padding:7px 0}.timeline-item span:last-child{color:var(--gold);white-space:nowrap}.timeline-empty{font-size:12px;color:var(--muted);padding:8px 0}
-
-/* Touch-first layout refinements */
-button{min-height:48px;touch-action:manipulation}
-input,select,textarea{max-width:100%;min-width:0}
-input[type=file]{width:100%;font-size:14px}
-.timeline-item{min-height:42px;align-items:center;padding:9px 2px}
-.timeline-preview{min-width:0}
-:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
-@media(max-width:520px){
- body{padding:8px;display:block}
- main{width:100%;padding:18px 14px;border-radius:18px}
- h1{font-size:27px;margin-top:18px}
- .lead{font-size:14px;line-height:1.85}
- .drop{padding:19px 12px}
- .profiles{gap:8px}
- .profile{padding:13px 7px}
- .preview-stage video{max-height:48vh}
- .preview-overlay{font-size:clamp(16px,5vw,24px)}
- .timeline-preview{padding:12px}
- .timeline-item{gap:8px;font-size:11px}
- .timeline-item span:last-child{font-size:11px}
- .feature{padding:10px;font-size:11px}
-}
-@media(prefers-reduced-motion:reduce){
- *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
-}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:18px;background:radial-gradient(ellipse at 15% 10%,#24434b,transparent 42%),linear-gradient(145deg,#08131c,#142a32);font-family:Tahoma,Arial,sans-serif;color:#f4f1e8}
+main{width:min(100%,520px);padding:clamp(22px,6vw,38px);border:1px solid #d8c58d55;border-radius:22px;background:#101f29f2;box-shadow:0 24px 70px #0008}
+.brand{color:var(--gold);font-size:12px;letter-spacing:1.5px}
+h1{font-size:clamp(25px,6vw,34px);margin:22px 0 10px}
+p{color:var(--muted);font-size:14px;line-height:1.9;margin:0}
+.pick{display:block;margin-top:26px;padding:22px 14px;border:1px dashed #d8c58d99;border-radius:15px;text-align:center;background:#ffffff08;cursor:pointer}
+.pick strong{display:block;color:var(--gold);margin-bottom:8px}
+input[type=file]{display:block;width:100%;margin-top:14px;color:#e9eeee;font-size:14px}
+#status{min-height:28px;margin-top:18px;text-align:center;color:var(--gold);font-size:13px}
+small{display:block;margin-top:18px;color:#829598;font-size:11px;line-height:1.8;text-align:center}
 </style>
 </head>
 <body>
 <main>
-<div class="brand"><div class="mark">ل</div><div>LAMINE · VIDEO ENGINE<br><small>INTELLIGENT MEDIA PROCESSING</small></div></div>
-<h1>محرك هندسة الفيديو</h1>
-<p class="lead">يفحص المحرك المصدر، ثم يعيد بناء الترميز مع الحفاظ على أبعاد الصورة وتتابع الإطارات والمسار الزمني والصوت المتاح. لا يضيف مشاهد أو مؤثرات ولا يحذف أجزاء من الفيديو عمداً.</p>
-<div class="rule"></div>
-{% with messages = get_flashed_messages() %}{% for m in messages %}<div class="msg">{{m}}</div>{% endfor %}{% endwith %}
-<form action="/process" method="post" enctype="multipart/form-data">
-<div class="section">01 / ملف المصدر</div>
-<div class="drop"><strong>اختر فيديو من جهازك</strong><input type="file" name="video" accept=".mp4,.mov,.mkv,.webm,.avi,.m4v,video/*" required><div class="note">الحد الأقصى للملف: 200 ميغابايت. يدعم المحرك حالياً الفيديو حتى دقة 4K UHD ومدة 5 دقائق.</div></div>
-<div id="source-analysis" class="feature" role="status" aria-live="polite" style="display:none;margin-top:14px"></div>
-<div class="section" style="margin-top:22px">02 / أسلوب المعالجة</div>
-<div class="profiles">
-<label class="profile"><input type="radio" name="profile" value="auto" checked><span>ذكي تلقائي</span></label>
-<label class="profile"><input type="radio" name="profile" value="balanced"><span>متوازن دقيق</span></label>
-<label class="profile"><input type="radio" name="profile" value="quality"><span>أعلى جودة</span></label>
-<label class="profile"><input type="radio" name="profile" value="compact"><span>حجم أصغر</span></label>
-</div>
-<button type="submit">تحليل ومعالجة الفيديو</button>
+<div class="brand">LAMINE · VIDEO ENGINE</div>
+<h1>نسخة فيديو جديدة، دون إضافات ظاهرة</h1>
+<p>اختر الفيديو فقط. سيفحصه المحرك ثم ينشئ نسخة MP4 جديدة مع الحفاظ على أبعاد الصورة وتتابع الإطارات والصوت، دون شعارات أو عناوين أو مؤثرات مضافة.</p>
+<form id="video-form" action="/process" method="post" enctype="multipart/form-data">
+<input type="hidden" name="profile" value="auto">
+<label class="pick">
+<strong>اختر الفيديو من جهازك</strong>
+<span>MP4 · MOV · MKV · WEBM · AVI</span>
+<input id="video-file" type="file" name="video" accept=".mp4,.mov,.mkv,.webm,.avi,.m4v,video/*" required>
+</label>
+<div id="status" role="status" aria-live="polite">بعد اختيار الملف تبدأ المعالجة تلقائياً.</div>
 </form>
-<div class="rule"></div>
-<section aria-labelledby="originality-title">
-<div class="section" id="originality-title">03 / استوديو الأصالة والتوثيق</div>
-<p class="lead">أنشئ تقريراً تقنياً يوثّق خصائص الملف وبصمته الرقمية، مع تسجيل طبيعة مساهمتك التحريرية. التقرير لا يثبت الملكية ولا يضمن نتيجة مراجعة يوتيوب.</p>
-<form action="/inspect" method="post" enctype="multipart/form-data">
-<div class="drop" style="margin-top:14px">
-<strong>اختر الملف نفسه لإعداد تقرير المصدر</strong>
-<input type="file" name="video" accept=".mp4,.mov,.mkv,.webm,.avi,.m4v,video/*" required>
-</div>
-<label class="section" for="rights_status" style="display:block;margin-top:18px">صفة استخدام المادة</label>
-<select id="rights_status" name="rights_status" required style="width:100%;padding:13px;border-radius:11px;background:#132832;color:#fff;border:1px solid var(--line)">
-<option value="">اختر التصريح</option>
-<option value="owned">أنا صاحب المادة الأصلية</option>
-<option value="licensed">أملك ترخيصاً</option>
-<option value="permission">لدي إذن بالاستخدام</option>
-<option value="public_domain">أعتقد أنها ضمن الملكية العامة</option>
-<option value="other">أساس استخدام آخر</option>
-</select>
-<label class="section" for="contribution" style="display:block;margin-top:18px">ما الإضافة التحريرية الأصلية التي صنعتها؟</label>
-<textarea id="contribution" name="contribution" minlength="20" required placeholder="اكتب وصفاً حقيقياً لتحليلك أو تعليقك أو بحثك أو الإضافة الإبداعية..." style="width:100%;min-height:110px;padding:13px;border-radius:11px;background:#132832;color:#fff;border:1px solid var(--line);font:inherit;line-height:1.8"></textarea>
-<button type="submit" style="margin-top:14px">فحص المصدر وإنشاء تقرير الأصالة</button>
-</form>
-</section>
-
-<div class="rule"></div>
-<section aria-labelledby="editorial-title">
-<div class="section" id="editorial-title">04 / استوديو التخطيط التحريري</div>
-<p class="lead">حوّل فكرة الفيديو إلى موجز إنتاج منظم: هدف واضح، جمهور محدد، نص تعليق أصلي، وملاحظات للمصادر. ينشئ المحرك ملف خطة قابلًا للتنزيل دون تعديل الفيديو المصدر.</p>
-<form action="/plan" method="post" enctype="multipart/form-data">
-<div class="drop" style="margin-top:14px"><strong>اختر ملف الفيديو المصدر</strong><input type="file" name="video" accept=".mp4,.mov,.mkv,.webm,.avi,.m4v,video/*" required></div>
-<label class="section" for="plan-title" style="display:block;margin-top:18px">عنوان الإنتاج</label>
-<input id="plan-title" name="title" minlength="3" maxlength="140" required placeholder="عنوان واضح للعمل" style="width:100%;padding:13px;border-radius:11px;background:#132832;color:#fff;border:1px solid var(--line);font:inherit">
-<label class="section" for="plan-objective" style="display:block;margin-top:18px">الهدف التحريري</label>
-<textarea id="plan-objective" name="objective" minlength="20" maxlength="1200" required placeholder="ما الذي سيضيفه هذا العمل للمشاهد؟" style="width:100%;min-height:85px;padding:13px;border-radius:11px;background:#132832;color:#fff;border:1px solid var(--line);font:inherit;line-height:1.8"></textarea>
-<label class="section" for="plan-audience" style="display:block;margin-top:18px">الجمهور المستهدف</label>
-<input id="plan-audience" name="audience" minlength="3" maxlength="240" required placeholder="مثلاً: المهتمون بالتاريخ أو النقد السينمائي" style="width:100%;padding:13px;border-radius:11px;background:#132832;color:#fff;border:1px solid var(--line);font:inherit">
-<label class="section" for="plan-narration" style="display:block;margin-top:18px">نص التعليق أو التحليل الأصلي</label>
-<textarea id="plan-narration" name="narration" minlength="30" maxlength="12000" required placeholder="اكتب التعليق الذي سيضيف تفسيراً أو تحليلاً أو سياقاً جديداً..." style="width:100%;min-height:140px;padding:13px;border-radius:11px;background:#132832;color:#fff;border:1px solid var(--line);font:inherit;line-height:1.8"></textarea>
-<label class="section" for="plan-sources" style="display:block;margin-top:18px">ملاحظات المصادر والحقوق</label>
-<textarea id="plan-sources" name="source_notes" minlength="10" maxlength="2000" required placeholder="اذكر مصدر المادة وأساس حقك في استخدامها والمراجع التي ستعتمد عليها..." style="width:100%;min-height:85px;padding:13px;border-radius:11px;background:#132832;color:#fff;border:1px solid var(--line);font:inherit;line-height:1.8"></textarea>
-<button type="submit" style="margin-top:14px">إنشاء خطة الإنتاج التحريري</button>
-</form>
-</section>
-\n
-<div class="rule"></div>
-<section aria-labelledby="timeline-title">
-<div class="section" id="timeline-title">05 / محرر التوقيت والمسارات</div>
-<p class="lead">حدّد مواضع الإضافات على الخط الزمني: عناوين وفصول وشرح نصي، أو صور وتعليق صوتي ترفقهما لكل مقطع. ينتج المحرك فيديو MP4 مركباً مع إبقاء مدة المصدر ومشاهده. يمكن تزامن العنوان والصورة والتعليق الصوتي في الفترة نفسها بوصفها طبقات مستقلة.</p>
-<form action="/timeline" method="post" enctype="multipart/form-data">
-<div class="drop" style="margin-top:14px"><strong>اختر فيديو المصدر لفحص مدته</strong><input type="file" name="video" accept=".mp4,.mov,.mkv,.webm,.avi,.m4v,video/*" required></div><div style="border:1px solid #ffffff18;border-radius:14px;padding:14px;margin-top:14px">
-<div class="section">عنصر 1</div>
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:9px">
-<label class="note">البداية بالثواني<input type="number" name="start_1" min="0" step="0.01" placeholder="0" style="width:100%;margin-top:6px;padding:11px;border-radius:9px;background:#132832;color:#fff;border:1px solid var(--line)"></label>
-<label class="note">النهاية بالثواني<input type="number" name="end_1" min="0.01" step="0.01" placeholder="8" style="width:100%;margin-top:6px;padding:11px;border-radius:9px;background:#132832;color:#fff;border:1px solid var(--line)"></label></div>
-<label class="note" style="display:block;margin-top:10px">نوع الإضافة<select name="type_1" style="width:100%;margin-top:6px;padding:11px;border-radius:9px;background:#132832;color:#fff;border:1px solid var(--line)"><option value="">— اختر عند استخدام هذا العنصر —</option><option value="voiceover">تعليق صوتي</option><option value="title_card">بطاقة عنوان</option><option value="image">صورة توضيحية</option><option value="chapter">فصل</option><option value="explanation">شرح بصري</option></select></label>
-<label class="note" style="display:block;margin-top:10px">عنوان العنصر<input name="title_1" maxlength="120" placeholder="مثلاً: تفسير الفكرة الرئيسية" style="width:100%;margin-top:6px;padding:11px;border-radius:9px;background:#132832;color:#fff;border:1px solid var(--line)"></label>
-<label class="note" style="display:block;margin-top:10px">ملاحظات التنفيذ<textarea name="notes_1" maxlength="1000" placeholder="صف المادة التي ستضيفها..." style="width:100%;min-height:58px;margin-top:6px;padding:11px;border-radius:9px;background:#132832;color:#fff;border:1px solid var(--line);font:inherit"></textarea></label><label class="note" style="display:block;margin-top:10px">ملف الإضافة (للصورة أو التعليق الصوتي)<input type="file" name="asset_1" accept="image/png,image/jpeg,image/webp,audio/mpeg,audio/wav,audio/mp4,audio/aac,audio/ogg" style="display:block;margin-top:7px"></label></div><div style="border:1px solid #ffffff18;border-radius:14px;padding:14px;margin-top:14px">
-<div class="section">عنصر 2</div>
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:9px">
-<label class="note">البداية بالثواني<input type="number" name="start_2" min="0" step="0.01" placeholder="0" style="width:100%;margin-top:6px;padding:11px;border-radius:9px;background:#132832;color:#fff;border:1px solid var(--line)"></label>
-<label class="note">النهاية بالثواني<input type="number" name="end_2" min="0.01" step="0.01" placeholder="8" style="width:100%;margin-top:6px;padding:11px;border-radius:9px;background:#132832;color:#fff;border:1px solid var(--line)"></label></div>
-<label class="note" style="display:block;margin-top:10px">نوع الإضافة<select name="type_2" style="width:100%;margin-top:6px;padding:11px;border-radius:9px;background:#132832;color:#fff;border:1px solid var(--line)"><option value="">— اختر عند استخدام هذا العنصر —</option><option value="voiceover">تعليق صوتي</option><option value="title_card">بطاقة عنوان</option><option value="image">صورة توضيحية</option><option value="chapter">فصل</option><option value="explanation">شرح بصري</option></select></label>
-<label class="note" style="display:block;margin-top:10px">عنوان العنصر<input name="title_2" maxlength="120" placeholder="مثلاً: تفسير الفكرة الرئيسية" style="width:100%;margin-top:6px;padding:11px;border-radius:9px;background:#132832;color:#fff;border:1px solid var(--line)"></label>
-<label class="note" style="display:block;margin-top:10px">ملاحظات التنفيذ<textarea name="notes_2" maxlength="1000" placeholder="صف المادة التي ستضيفها..." style="width:100%;min-height:58px;margin-top:6px;padding:11px;border-radius:9px;background:#132832;color:#fff;border:1px solid var(--line);font:inherit"></textarea></label><label class="note" style="display:block;margin-top:10px">ملف الإضافة (للصورة أو التعليق الصوتي)<input type="file" name="asset_2" accept="image/png,image/jpeg,image/webp,audio/mpeg,audio/wav,audio/mp4,audio/aac,audio/ogg" style="display:block;margin-top:7px"></label></div><div style="border:1px solid #ffffff18;border-radius:14px;padding:14px;margin-top:14px">
-<div class="section">عنصر 3</div>
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:9px">
-<label class="note">البداية بالثواني<input type="number" name="start_3" min="0" step="0.01" placeholder="0" style="width:100%;margin-top:6px;padding:11px;border-radius:9px;background:#132832;color:#fff;border:1px solid var(--line)"></label>
-<label class="note">النهاية بالثواني<input type="number" name="end_3" min="0.01" step="0.01" placeholder="8" style="width:100%;margin-top:6px;padding:11px;border-radius:9px;background:#132832;color:#fff;border:1px solid var(--line)"></label></div>
-<label class="note" style="display:block;margin-top:10px">نوع الإضافة<select name="type_3" style="width:100%;margin-top:6px;padding:11px;border-radius:9px;background:#132832;color:#fff;border:1px solid var(--line)"><option value="">— اختر عند استخدام هذا العنصر —</option><option value="voiceover">تعليق صوتي</option><option value="title_card">بطاقة عنوان</option><option value="image">صورة توضيحية</option><option value="chapter">فصل</option><option value="explanation">شرح بصري</option></select></label>
-<label class="note" style="display:block;margin-top:10px">عنوان العنصر<input name="title_3" maxlength="120" placeholder="مثلاً: تفسير الفكرة الرئيسية" style="width:100%;margin-top:6px;padding:11px;border-radius:9px;background:#132832;color:#fff;border:1px solid var(--line)"></label>
-<label class="note" style="display:block;margin-top:10px">ملاحظات التنفيذ<textarea name="notes_3" maxlength="1000" placeholder="صف المادة التي ستضيفها..." style="width:100%;min-height:58px;margin-top:6px;padding:11px;border-radius:9px;background:#132832;color:#fff;border:1px solid var(--line);font:inherit"></textarea></label><label class="note" style="display:block;margin-top:10px">ملف الإضافة (للصورة أو التعليق الصوتي)<input type="file" name="asset_3" accept="image/png,image/jpeg,image/webp,audio/mpeg,audio/wav,audio/mp4,audio/aac,audio/ogg" style="display:block;margin-top:7px"></label></div><div style="border:1px solid #ffffff18;border-radius:14px;padding:14px;margin-top:14px">
-<div class="section">عنصر 4</div>
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:9px">
-<label class="note">البداية بالثواني<input type="number" name="start_4" min="0" step="0.01" placeholder="0" style="width:100%;margin-top:6px;padding:11px;border-radius:9px;background:#132832;color:#fff;border:1px solid var(--line)"></label>
-<label class="note">النهاية بالثواني<input type="number" name="end_4" min="0.01" step="0.01" placeholder="8" style="width:100%;margin-top:6px;padding:11px;border-radius:9px;background:#132832;color:#fff;border:1px solid var(--line)"></label></div>
-<label class="note" style="display:block;margin-top:10px">نوع الإضافة<select name="type_4" style="width:100%;margin-top:6px;padding:11px;border-radius:9px;background:#132832;color:#fff;border:1px solid var(--line)"><option value="">— اختر عند استخدام هذا العنصر —</option><option value="voiceover">تعليق صوتي</option><option value="title_card">بطاقة عنوان</option><option value="image">صورة توضيحية</option><option value="chapter">فصل</option><option value="explanation">شرح بصري</option></select></label>
-<label class="note" style="display:block;margin-top:10px">عنوان العنصر<input name="title_4" maxlength="120" placeholder="مثلاً: تفسير الفكرة الرئيسية" style="width:100%;margin-top:6px;padding:11px;border-radius:9px;background:#132832;color:#fff;border:1px solid var(--line)"></label>
-<label class="note" style="display:block;margin-top:10px">ملاحظات التنفيذ<textarea name="notes_4" maxlength="1000" placeholder="صف المادة التي ستضيفها..." style="width:100%;min-height:58px;margin-top:6px;padding:11px;border-radius:9px;background:#132832;color:#fff;border:1px solid var(--line);font:inherit"></textarea></label><label class="note" style="display:block;margin-top:10px">ملف الإضافة (للصورة أو التعليق الصوتي)<input type="file" name="asset_4" accept="image/png,image/jpeg,image/webp,audio/mpeg,audio/wav,audio/mp4,audio/aac,audio/ogg" style="display:block;margin-top:7px"></label></div><div style="border:1px solid #ffffff18;border-radius:14px;padding:14px;margin-top:14px">
-<div class="section">عنصر 5</div>
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:9px">
-<label class="note">البداية بالثواني<input type="number" name="start_5" min="0" step="0.01" placeholder="0" style="width:100%;margin-top:6px;padding:11px;border-radius:9px;background:#132832;color:#fff;border:1px solid var(--line)"></label>
-<label class="note">النهاية بالثواني<input type="number" name="end_5" min="0.01" step="0.01" placeholder="8" style="width:100%;margin-top:6px;padding:11px;border-radius:9px;background:#132832;color:#fff;border:1px solid var(--line)"></label></div>
-<label class="note" style="display:block;margin-top:10px">نوع الإضافة<select name="type_5" style="width:100%;margin-top:6px;padding:11px;border-radius:9px;background:#132832;color:#fff;border:1px solid var(--line)"><option value="">— اختر عند استخدام هذا العنصر —</option><option value="voiceover">تعليق صوتي</option><option value="title_card">بطاقة عنوان</option><option value="image">صورة توضيحية</option><option value="chapter">فصل</option><option value="explanation">شرح بصري</option></select></label>
-<label class="note" style="display:block;margin-top:10px">عنوان العنصر<input name="title_5" maxlength="120" placeholder="مثلاً: تفسير الفكرة الرئيسية" style="width:100%;margin-top:6px;padding:11px;border-radius:9px;background:#132832;color:#fff;border:1px solid var(--line)"></label>
-<label class="note" style="display:block;margin-top:10px">ملاحظات التنفيذ<textarea name="notes_5" maxlength="1000" placeholder="صف المادة التي ستضيفها..." style="width:100%;min-height:58px;margin-top:6px;padding:11px;border-radius:9px;background:#132832;color:#fff;border:1px solid var(--line);font:inherit"></textarea></label><label class="note" style="display:block;margin-top:10px">ملف الإضافة (للصورة أو التعليق الصوتي)<input type="file" name="asset_5" accept="image/png,image/jpeg,image/webp,audio/mpeg,audio/wav,audio/mp4,audio/aac,audio/ogg" style="display:block;margin-top:7px"></label></div><button type="submit" style="margin-top:14px">فحص التوقيت وإنشاء مخطط المونتاج</button><button type="submit" formaction="/render" style="margin-top:10px;background:#d8c58d;color:#10232d">تركيب فيديو MP4 بالعناوين والشرح</button><p class="note">ارفق صورة مع عنصر الصورة، أو ملفاً صوتياً مع عنصر التعليق الصوتي. يجب أن تكون ملفات الإضافة من صنعك أو لديك حق استخدامها.</p></form></section>\n<div class="features">
-<div class="feature"><b>تحليل المصدر</b>قراءة الدقة والمدة والترميز وخصائص الألوان.</div>
-<div class="feature"><b>ترميز متكيف</b>اختيار إعدادات الجودة بحسب دقة المصدر.</div>
-<div class="feature"><b>حفظ المسار</b>الحفاظ على أبعاد الصورة وتتابع الإطارات والمسارات الصوتية.</div>
-<div class="feature"><b>فحص الناتج</b>مراجعة الدقة والمدة قبل إتاحة التنزيل.</div>
-</div>
-<p class="note">حقوق النشر مستقلة عن المعالجة التقنية. لا تتجاوز هذه الأداة أنظمة Content ID ولا تغيّر ملكية المحتوى. عند اكتشاف مصدر HDR أو 10-bit، يوقف المحرك التحويل بدلاً من خفض جودة الألوان بصمت.</p>
-
-<div class="timeline-preview" id="timeline-preview" aria-live="polite">
-<h3>معاينة توزيع الإضافات</h3>
-<p>هذه معاينة زمنية للعناصر التي أدخلتها، وليست تشغيلًا للفيديو. ستتحدث تلقائياً قبل التركيب.</p>
-<div class="preview-stage" id="preview-stage">
-<video id="source-preview" controls playsinline preload="metadata" aria-label="معاينة فيديو المصدر"></video>
-<div class="preview-overlay" id="preview-overlay" hidden></div>
-</div>
-<p class="note" id="preview-status">اختر فيديو المصدر من محرر التوقيت لعرضه هنا.</p>
-<div class="track" id="timeline-track" aria-label="توزيع المقاطع زمنياً"></div>
-<div class="timeline-list" id="timeline-list"><div class="timeline-empty">أدخل توقيت عنصر واحد على الأقل لعرض المعاينة.</div></div>
-</div>
+<small>الحد الأقصى 200 ميغابايت · حتى 4K UHD · مدة لا تتجاوز 5 دقائق. احتفظ دائماً بنسخة المصدر الأصلية.</small>
 </main>
 <script>
 (()=>{
- const form=document.querySelector('form[action="/process"]');
- if(!form)return;
- const input=form.querySelector('input[name="video"]');
- const panel=document.getElementById('source-analysis');
- if(!input||!panel)return;
- const show=(message)=>{panel.style.display='block';panel.textContent=message;};
- let analysisRequest=0;
+ const form=document.getElementById('video-form');
+ const input=document.getElementById('video-file');
+ const status=document.getElementById('status');
+ let busy=false;
  input.addEventListener('change',async()=>{
-  const requestId=++analysisRequest;
   const file=input.files&&input.files[0];
-  if(!file){panel.style.display='none';panel.replaceChildren();return;}
-  if(file.size>200*1024*1024){show('حجم الملف يتجاوز الحد المسموح (200 ميغابايت).');return;}
-  show('جارٍ تحليل خصائص الفيديو قبل المعالجة…');
-  const data=new FormData();data.append('video',file,file.name);
+  if(!file||busy)return;
+  if(file.size>200*1024*1024){status.textContent='حجم الملف أكبر من 200 ميغابايت.';input.value='';return;}
+  busy=true;input.disabled=true;status.textContent='جارٍ فحص الفيديو…';
   try{
+   const data=new FormData();data.append('video',file,file.name);
    const response=await fetch('/analyze',{method:'POST',body:data});
    const result=await response.json();
-   if(requestId!==analysisRequest)return;
-   if(!response.ok)throw new Error(result.error||'تعذر تحليل الملف.');
-   const a=result.analysis||{};
-   const rows=[
-    ['المدة',String(a.duration??'—')+' ثانية'],
-    ['الأبعاد',String(a.width??'—')+' × '+String(a.height??'—')],
-    ['معدل الإطارات',a.fps||'—'],
-    ['ترميز الفيديو',a.video_codec||'—'],
-    ['الصوت',a.audio_codec||'لا يوجد'],
-    ['مسارات الصوت',String(a.audio_streams??0)],
-    ['حجم الملف',String(a.size_mb??'—')+' MB']
-   ];
-   panel.replaceChildren();
-   const heading=document.createElement('strong');heading.textContent='اكتمل التحليل التقني للمصدر';panel.appendChild(heading);
-   const list=document.createElement('div');list.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-top:10px';
-   rows.forEach(([label,value])=>{const item=document.createElement('div');item.style.cssText='padding:9px;border:1px solid #ffffff20;border-radius:9px';const name=document.createElement('small');name.textContent=label;name.style.display='block';const val=document.createElement('b');val.textContent=value;item.append(name,val);list.appendChild(item);});
-   panel.appendChild(list);
-   const note=document.createElement('p');note.style.cssText='margin:10px 0 0';note.textContent='فحص أولي فقط؛ سيعيد المحرك التحقق من الملف عند بدء المعالجة.';
-   panel.appendChild(note);
-   if(a.hdr||a.video_streams!==1||a.audio_streams>1||a.subtitle_streams||a.other_streams){
-    const warning=document.createElement('p');warning.style.cssText='margin:8px 0 0;color:#ffd28a';warning.textContent='تنبيه: يحتوي المصدر على خصائص أو مسارات قد تمنع المعالجة الآمنة في هذه المرحلة.';panel.appendChild(warning);
-   }
-  }catch(error){if(requestId===analysisRequest)show(error.message||'تعذر تحليل الملف.');}
+   if(!response.ok)throw new Error(result.error||'تعذر فحص الفيديو.');
+   status.textContent='اكتمل الفحص. جارٍ إنشاء النسخة الجديدة…';
+   form.submit();
+  }catch(error){
+   status.textContent=error.message||'تعذرت المعالجة. حاول بملف آخر.';
+   input.disabled=false;input.value='';busy=false;
+  }
  });
-})();
-</script>
-<script>
-(function(){
- const track=document.getElementById('timeline-track');
- const video=document.getElementById('source-preview');
- const overlay=document.getElementById('preview-overlay');
- const status=document.getElementById('preview-status');
- const sourceInput=document.querySelector('form[action="/timeline"] input[name="video"]');
- let sourceUrl='';
- const assetUrls={};
- const assetFiles={};
- const voicePreview=document.createElement('audio');
- voicePreview.preload='metadata';
- voicePreview.setAttribute('aria-label','معاينة التعليق الصوتي');
- let voiceUrl='';
- let voiceFile=null;
- let voiceSegmentIndex=0;
- function stopVoicePreview(){
-  if(!voiceUrl&&!voiceFile)return;
-  voicePreview.pause();
-  if(voiceUrl)URL.revokeObjectURL(voiceUrl);
-  voiceUrl='';voiceFile=null;voiceSegmentIndex=0;voicePreview.removeAttribute('src');voicePreview.load();
- }
- function syncVoicePreview(seg){
-  if(!seg||seg.type!=='voiceover'){
-   stopVoicePreview();
-   return;
-  }
-  const input=document.querySelector('[name="asset_'+seg.i+'"]');
-  const file=input?.files?.[0];
-  if(!file||!file.type.startsWith('audio/')){
-   stopVoicePreview();
-   return;
-  }
-  if(voiceFile!==file||voiceSegmentIndex!==seg.i){
-   if(voiceUrl)URL.revokeObjectURL(voiceUrl);
-   voiceUrl=URL.createObjectURL(file);voiceFile=file;voiceSegmentIndex=seg.i;
-   voicePreview.src=voiceUrl;voicePreview.load();
-   return;
-  }
-  if(voicePreview.readyState<1||!Number.isFinite(voicePreview.duration))return;
-  const offset=Math.max(0,video.currentTime-seg.start);
-  if(offset>=voicePreview.duration){
-   voicePreview.pause();
-   return;
-  }
-  if(Math.abs(voicePreview.currentTime-offset)>0.35){
-   try{voicePreview.currentTime=offset;}catch(_){}
-  }
-  if(!video.paused&&!video.ended){
-   voicePreview.play().catch(()=>{status.textContent='اضغط تشغيل الفيديو لمعاينة التعليق الصوتي.';});
-  }else voicePreview.pause();
- }
- if(sourceInput&&video){
-  sourceInput.addEventListener('change',()=>{
-   const file=sourceInput.files&&sourceInput.files[0];
-   if(!file)return;
-   if(sourceUrl)URL.revokeObjectURL(sourceUrl);
-   if(!file.type.startsWith('video/')){status.textContent='الملف المختار ليس ملف فيديو صالحاً للمعاينة.';return;}
-   sourceUrl=URL.createObjectURL(file);video.src=sourceUrl;
-   status.textContent='جارٍ قراءة مدة الفيديو وبيانات المعاينة...';
-  });
- }
- function activeSegment(){
-  if(!video)return null;
-  const t=video.currentTime;
-  for(let i=1;i<=5;i++){
-   const type=document.querySelector('[name="type_'+i+'"]')?.value||'';
-   const start=parseFloat(document.querySelector('[name="start_'+i+'"]')?.value);
-   const end=parseFloat(document.querySelector('[name="end_'+i+'"]')?.value);
-   if(type&&Number.isFinite(start)&&Number.isFinite(end)&&end>start&&t>=start&&t<end)return {i,type,start,end};
-  }
-  return null;
- }
- function updateOverlay(){
-  if(!overlay||!video)return;
-  const seg=activeSegment();
-  syncVoicePreview(seg);
-  overlay.replaceChildren();
-  if(!seg){overlay.hidden=true;return;}
-  const title=document.querySelector('[name="title_'+seg.i+'"]')?.value?.trim()||'';
-  if(title&&['title_card','chapter','explanation'].includes(seg.type)){
-   const span=document.createElement('span');span.textContent=title;overlay.appendChild(span);
-  }
-  if(seg.type==='image'){
-   const input=document.querySelector('[name="asset_'+seg.i+'"]');
-   const file=input?.files?.[0];
-   if(file&&file.type.startsWith('image/')){
-    if(assetFiles[seg.i]!==file){
-     if(assetUrls[seg.i])URL.revokeObjectURL(assetUrls[seg.i]);
-     assetUrls[seg.i]=URL.createObjectURL(file);assetFiles[seg.i]=file;
-    }
-    const img=document.createElement('img');img.src=assetUrls[seg.i];img.alt=title||'صورة توضيحية';overlay.appendChild(img);
-   }else{
-    const span=document.createElement('span');span.textContent=title||'أرفق صورة لهذا المقطع';overlay.appendChild(span);
-   }
-  }
-  if(seg.type==='voiceover'){
-   const span=document.createElement('span');span.textContent=title||'مقطع تعليق صوتي';overlay.appendChild(span);
-  }
-  overlay.hidden=overlay.childElementCount===0;
- }
- voicePreview.addEventListener('loadedmetadata',()=>syncVoicePreview(activeSegment()));
- if(video){
-  video.addEventListener('loadedmetadata',()=>{
-   const duration=video.duration;
-   status.textContent=Number.isFinite(duration)?'مدة المصدر: '+duration.toFixed(2)+' ثانية. ستُعلّم العناصر التي تتجاوز نهاية الفيديو.':'تعذر قراءة مدة الفيديو. تحقق من الملف المختار.';
-   refresh();
-  });
-  video.addEventListener('error',()=>{status.textContent='تعذرت قراءة معاينة هذا الملف. جرّب MP4 بترميز متوافق.';});
-  video.addEventListener('timeupdate',updateOverlay);
-  video.addEventListener('seeked',updateOverlay);
-  video.addEventListener('play',()=>syncVoicePreview(activeSegment()));
-  video.addEventListener('pause',()=>voicePreview.pause());
-  video.addEventListener('ended',()=>voicePreview.pause());
- }
- const list=document.getElementById('timeline-list');
- if(!track||!list)return;
- const labels={voiceover:'تعليق صوتي',title_card:'بطاقة عنوان',image:'صورة',chapter:'فصل',explanation:'شرح'};
- const colors={voiceover:'#8eb9b1',title_card:'#d8c58d',image:'#8da8ce',chapter:'#b89bc9',explanation:'#d99a83'};
- function refresh(){
-  const items=[];
-  for(let i=1;i<=5;i++){
-   const type=document.querySelector('[name="type_'+i+'"]')?.value||'';
-   const start=parseFloat(document.querySelector('[name="start_'+i+'"]')?.value);
-   const end=parseFloat(document.querySelector('[name="end_'+i+'"]')?.value);
-   const title=(document.querySelector('[name="title_'+i+'"]')?.value||'').trim();
-   if(!type&&!Number.isFinite(start)&&!Number.isFinite(end))continue;
-   const duration=video&&Number.isFinite(video.duration)?video.duration:null;
-   if(!type||!Number.isFinite(start)||!Number.isFinite(end)||start<0||end<=start||(duration!==null&&end>duration)){
-    items.push({invalid:true,index:i,type,start,end,title,reason:duration!==null&&Number.isFinite(end)&&end>duration?'يتجاوز مدة الفيديو':'راجع البداية والنهاية'});
-   }else items.push({index:i,type,start,end,title});
-  }
-  track.replaceChildren();list.replaceChildren();
-  const valid=items.filter(x=>!x.invalid);
-  const max=Math.max(1,...valid.map(x=>x.end));
-  valid.forEach(x=>{
-   const bar=document.createElement('div');bar.className='track-segment';
-   bar.style.left=(x.start/max*100)+'%';bar.style.width=((x.end-x.start)/max*100)+'%';
-   bar.style.background=colors[x.type]||colors.title_card;
-   bar.title=(labels[x.type]||x.type)+' · '+x.start+'–'+x.end+' ثانية';
-   track.appendChild(bar);
-  });
-  items.forEach(x=>{
-   const row=document.createElement('div');row.className='timeline-item';
-   const name=document.createElement('span');
-   name.textContent=x.invalid?'عنصر '+x.index+' · توقيت غير مكتمل':(labels[x.type]||x.type)+' · '+(x.title||'دون عنوان');
-   const time=document.createElement('span');time.textContent=x.invalid?(x.reason||'راجع البداية والنهاية'):x.start.toFixed(2)+'–'+x.end.toFixed(2)+' ث';
-   row.tabIndex=0;row.setAttribute('role','button');row.setAttribute('aria-label','انتقل إلى بداية العنصر '+x.index);
-   const seek=()=>{if(video&&Number.isFinite(x.start)){video.currentTime=x.start;video.play().catch(()=>{});}};
-   row.addEventListener('click',seek);row.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();seek();}});
-   row.append(name,time);list.appendChild(row);
-  });
-  if(!items.length){const empty=document.createElement('div');empty.className='timeline-empty';empty.textContent='أدخل توقيت عنصر واحد على الأقل لعرض المعاينة.';list.appendChild(empty);}
-  updateOverlay();
- }
- document.querySelectorAll('[name^="start_"],[name^="end_"],[name^="type_"],[name^="title_"]').forEach(el=>el.addEventListener('input',refresh));
- refresh();
 })();
 </script>
 </body>
