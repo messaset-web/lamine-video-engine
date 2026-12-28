@@ -104,8 +104,10 @@ class EditorialRenderIntegrationTests(unittest.TestCase):
                 self.assertEqual(len(result.stdout), 3)
                 return tuple(result.stdout)
 
+            before_overlay = sample_overlay_pixel(0.1)
             during_overlay = sample_overlay_pixel(1.0)
             after_overlay = sample_overlay_pixel(1.7)
+            self.assertGreater(before_overlay[2], before_overlay[0])
             self.assertGreater(during_overlay[0], during_overlay[2])
             self.assertGreater(during_overlay[1], during_overlay[2])
             self.assertGreater(after_overlay[2], after_overlay[0])
