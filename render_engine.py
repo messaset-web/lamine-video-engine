@@ -1,9 +1,10 @@
-"""Render creator-authored Arabic title overlays onto an existing video."""
+"""FFmpeg renderer for creator-authored editorial additions."""
 import subprocess
 from pathlib import Path
 
 
-RENDERABLE_TYPES = {"title_card", "chapter", "explanation"}
+TEXT_TYPES = {"title_card", "chapter", "explanation"}
+ASSET_TYPES = {"image", "voiceover"}
 
 
 def _ass_time(seconds):
@@ -15,7 +16,6 @@ def _ass_time(seconds):
 
 
 def _safe_ass_text(value):
-    # Prevent user text from injecting ASS override tags or extra dialogue lines.
     return (str(value).replace("\\", "／").replace("{", "（").replace("}", "）")
             .replace("\r", " ").replace("\n", " ").strip())
 
@@ -41,25 +41,103 @@ def write_ass_overlays(path, segments):
     Path(path).write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def render_title_overlays(source, output, segments, *, timeout=900):
+def render_editorial_timeline(source, output, segments, *, timeout=900):
+    """Render timed text, still-image overlays, and separately uploaded voiceover clips."""
     if not segments:
-        raise ValueError("Add at least one title, chapter, or explanation overlay")
-    unsupported = sorted({item["type"] for item in segments} - RENDERABLE_TYPES)
-    if unsupported:
-        raise ValueError(
-            "This first render stage supports title cards, chapters, and text explanations only; "
-            "voiceover and image assets need separate uploads."
+        raise ValueError("Add at least one editorial segment")
+    if any(item["type"] not in TEXT_TYPES | ASSET_TYPES for item in segments):
+        raise ValueError("Unsupported editorial segment type")
+
+    source = Path(source)
+    output = Path(output)
+    workdir = output.parent
+    text_segments = [item for item in segments if item["type"] in TEXT_TYPES]
+    image_segments = [item for item in segments if item["type"] == "image"]
+    audio_segments = [item for item in segments if item["type"] == "voiceover"]
+
+    for item in image_segments + audio_segments:
+        asset = item.get("asset_path")
+        if not asset or not Path(asset).is_file():
+            raise ValueError(f"Missing uploaded asset for segment: {item['title']}")
+    for item in image_segments:
+        if Path(item["asset_path"]).suffix.lower() not in {".png", ".jpg", ".jpeg", ".webp"}:
+            raise ValueError("Image additions must be PNG, JPG, JPEG, or WEBP files")
+    for item in audio_segments:
+        if Path(item["asset_path"]).suffix.lower() not in {".mp3", ".wav", ".m4a", ".aac", ".ogg"}:
+            raise ValueError("Voiceover additions must be MP3, WAV, M4A, AAC, or OGG files")
+
+    command = ["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
+               "-i", str(source)]
+    image_inputs, audio_inputs = [], []
+    for item in image_segments:
+        command += ["-loop", "1", "-framerate", "24", "-i", str(item["asset_path"])]
+        image_inputs.append(item)
+    for item in audio_segments:
+        command += ["-i", str(item["asset_path"])]
+        audio_inputs.append(item)
+
+    filters = ["[0:v]setpts=PTS-STARTPTS[v0]"]
+    current_video = "v0"
+    for index, item in enumerate(image_inputs, start=1):
+        next_video = f"v{index}"
+        start, end = item["start_seconds"], item["end_seconds"]
+        filters.append(
+            f"[{index}:v]scale=iw*min(0.38*W/iw\,0.38*H/ih):"
+            f"ih*min(0.38*W/iw\,0.38*H/ih),format=rgba[img{index}]"
         )
-    ass_path = Path(output).with_suffix(".ass")
-    write_ass_overlays(ass_path, segments)
-    command = [
-        "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
-        "-i", str(source), "-vf", f"ass={ass_path}",
-        "-map", "0:v:0", "-map", "0:a?",
-        "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
-        "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k",
-        "-movflags", "+faststart", str(output),
-    ]
+        filters.append(
+            f"[{current_video}][img{index}]overlay=W-w-32:H-h-32:"
+            f"enable='between(t,{start:.3f},{end:.3f})'[{next_video}]"
+        )
+        current_video = next_video
+
+    if text_segments:
+        ass_path = workdir / (output.stem + "_titles.ass")
+        write_ass_overlays(ass_path, text_segments)
+        filters.append(f"[{current_video}]ass={ass_path}[vout]")
+    else:
+        filters.append(f"[{current_video}]null[vout]")
+
+    audio_labels = []
+    audio_input_index = 1 + len(image_inputs)
+    for offset, item in enumerate(audio_inputs):
+        input_index = audio_input_index + offset
+        delay = max(0, int(round(item["start_seconds"] * 1000)))
+        duration = item["end_seconds"] - item["start_seconds"]
+        label = f"voice{offset}"
+        filters.append(
+            f"[{input_index}:a]atrim=duration={duration:.3f},asetpts=PTS-STARTPTS,"
+            f"adelay={delay}|{delay},volume=1.0[{label}]"
+        )
+        audio_labels.append(f"[{label}]")
+
+    has_source_audio = False
+    try:
+        probe = subprocess.run(
+            ["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries",
+             "stream=codec_type", "-of", "csv=p=0", str(source)],
+            capture_output=True, text=True, timeout=20, check=True
+        )
+        has_source_audio = bool(probe.stdout.strip())
+    except (subprocess.SubprocessError, OSError):
+        has_source_audio = False
+
+    if audio_labels and has_source_audio:
+        filters.append("[0:a]aresample=48000,asetpts=PTS-STARTPTS[baseaudio]")
+        filters.append("[baseaudio]" + "".join(audio_labels) +
+                       f"amix=inputs={len(audio_labels)+1}:duration=first:dropout_transition=0[aout]")
+    elif audio_labels:
+        filters.append("".join(audio_labels) +
+                       f"amix=inputs={len(audio_labels)}:duration=longest:dropout_transition=0[aout]")
+    elif has_source_audio:
+        filters.append("[0:a]aresample=48000[aout]")
+
+    command += ["-filter_complex", ";".join(filters), "-map", "[vout]"]
+    if audio_labels or has_source_audio:
+        command += ["-map", "[aout]"]
+    command += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
+                "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k",
+                "-movflags", "+faststart", str(output)]
     try:
         subprocess.run(command, capture_output=True, text=True, timeout=timeout, check=True)
     except subprocess.TimeoutExpired as exc:
@@ -68,7 +146,13 @@ def render_title_overlays(source, output, segments, *, timeout=900):
         detail = (exc.stderr or "").strip()[-1200:]
         raise ValueError(f"FFmpeg could not render this video: {detail}") from exc
     finally:
-        ass_path.unlink(missing_ok=True)
-    if not Path(output).is_file() or Path(output).stat().st_size == 0:
+        if text_segments:
+            ass_path.unlink(missing_ok=True)
+    if not output.is_file() or output.stat().st_size == 0:
         raise ValueError("FFmpeg did not produce a valid output file")
-    return Path(output)
+    return output
+
+
+def render_title_overlays(source, output, segments, *, timeout=900):
+    """Backward-compatible wrapper for text-only rendering."""
+    return render_editorial_timeline(source, output, segments, timeout=timeout)
