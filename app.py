@@ -126,8 +126,6 @@ def validate_video_dimensions(info):
     if width > 12000 or height > 12000 or width * height > MAX_VIDEO_PIXELS:
         raise ValueError("أبعاد الفيديو تتجاوز حدود المعالجة الآمنة للخطة المجانية (حتى 4K UHD).")
     duration = float(info.get("duration", 0) or 0)
-    if duration <= 0:
-        raise ValueError("تعذر التحقق من مدة الفيديو المصدر.")
     if duration > MAX_VIDEO_DURATION_SECONDS:
         raise ValueError("مدة الفيديو تتجاوز الحد الآمن للخطة المجانية (5 دقائق).")
 
