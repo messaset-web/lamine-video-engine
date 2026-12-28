@@ -25,6 +25,8 @@ app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
 
 MAX_IMAGE_ASSET_BYTES = 25 * 1024 * 1024
 MAX_VOICEOVER_ASSET_BYTES = 64 * 1024 * 1024
+# 4K UHD fits the 512 MiB instance; larger frames risk FFmpeg OOM.
+MAX_VIDEO_PIXELS = 12_000_000
 logging.basicConfig(level=logging.INFO)
 
 # The free Render instance has 512 MiB RAM. Never run two FFmpeg jobs at once.
@@ -116,7 +118,7 @@ def validate_video_dimensions(info):
     height = int(info.get("height", 0) or 0)
     if width <= 0 or height <= 0:
         raise ValueError("تعذر التحقق من أبعاد الفيديو المصدر.")
-    if width > 12000 or height > 12000 or width * height > 50000000:
+    if width > 12000 or height > 12000 or width * height > MAX_VIDEO_PIXELS:
         raise ValueError("أبعاد الفيديو تتجاوز حدود المعالجة الآمنة في هذه المرحلة.")
 
 
