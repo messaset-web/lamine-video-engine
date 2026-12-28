@@ -179,6 +179,8 @@ class TimelinePreviewMarkupTests(unittest.TestCase):
         self.assertIn("function syncVoicePreview(seg)", html)
         self.assertIn("video.currentTime-seg.start", html)
         self.assertIn("voicePreview.play()", html)
+        self.assertIn("voicePreview.readyState<1||!Number.isFinite(voicePreview.duration)", html)
+        self.assertIn("voicePreview.addEventListener('loadedmetadata',()=>syncVoicePreview(activeSegment()))", html)
         self.assertIn("video.addEventListener('pause',()=>voicePreview.pause())", html)
         self.assertIn("URL.revokeObjectURL(voiceUrl)", html)
 
