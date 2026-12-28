@@ -169,6 +169,7 @@ button:active{transform:scale(.99)}
  const sourceInput=document.querySelector('form[action="/timeline"] input[name="video"]');
  let sourceUrl='';
  const assetUrls={};
+ const assetFiles={};
  if(sourceInput&&video){
   sourceInput.addEventListener('change',()=>{
    const file=sourceInput.files&&sourceInput.files[0];
@@ -202,8 +203,10 @@ button:active{transform:scale(.99)}
    const input=document.querySelector('[name="asset_'+seg.i+'"]');
    const file=input?.files?.[0];
    if(file&&file.type.startsWith('image/')){
-    if(assetUrls[seg.i])URL.revokeObjectURL(assetUrls[seg.i]);
-    assetUrls[seg.i]=URL.createObjectURL(file);
+    if(assetFiles[seg.i]!==file){
+     if(assetUrls[seg.i])URL.revokeObjectURL(assetUrls[seg.i]);
+     assetUrls[seg.i]=URL.createObjectURL(file);assetFiles[seg.i]=file;
+    }
     const img=document.createElement('img');img.src=assetUrls[seg.i];img.alt=title||'صورة توضيحية';overlay.appendChild(img);
    }else{
     const span=document.createElement('span');span.textContent=title||'أرفق صورة لهذا المقطع';overlay.appendChild(span);
