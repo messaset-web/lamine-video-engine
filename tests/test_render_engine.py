@@ -41,7 +41,7 @@ class EditorialRenderIntegrationTests(unittest.TestCase):
             frame = subprocess.run([
                 "ffmpeg", "-hide_banner", "-loglevel", "error", "-ss", "1.0",
                 "-i", str(output), "-vf",
-                "crop=480:70:80:285,format=gray",
+                "format=gray",
                 "-frames:v", "1", "-f", "rawvideo", "pipe:1",
             ], check=True, capture_output=True)
             # Navy background is dark; rendered white Arabic glyphs are bright.
