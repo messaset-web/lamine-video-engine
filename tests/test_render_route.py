@@ -213,6 +213,27 @@ class EditorialRenderRouteTests(unittest.TestCase):
         render.assert_not_called()
 
 
+    @patch("app.render_editorial_timeline")
+    @patch("app.run_probe")
+    def test_render_route_rejects_empty_uploaded_asset(self, probe, render):
+        probe.return_value = {
+            "duration": 12.0, "width": 640, "height": 360, "video_streams": 1,
+            "audio_streams": 0, "subtitle_streams": 0, "other_streams": 0, "hdr": False,
+        }
+        response = self.client.post(
+            "/render",
+            data={
+                "video": (io.BytesIO(b"source-video"), "source.mp4"),
+                "start_1": "1", "end_1": "4", "type_1": "voiceover",
+                "title_1": "Empty narration",
+                "asset_1": (io.BytesIO(b""), "narration.wav"),
+            },
+            content_type="multipart/form-data",
+        )
+        self.assertEqual(response.status_code, 302)
+        render.assert_not_called()
+
+
 class TimelinePreviewMarkupTests(unittest.TestCase):
     def test_editor_has_local_video_preview_and_timed_overlay(self):
         html = (Path(__file__).resolve().parents[1] / "templates" / "index.html").read_text(encoding="utf-8")
