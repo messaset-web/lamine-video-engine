@@ -67,7 +67,9 @@ def _validate_asset(path, expected_type, title):
                     width, height = int(row[1]), int(row[2])
                 except (TypeError, ValueError) as exc:
                     raise ValueError(f"Invalid image dimensions: {title}") from exc
-                if width <= 0 or height <= 0 or width > 12000 or height > 12000 or width * height > 50000000:
+                if width <= 0 or height <= 0:
+                    raise ValueError(f"Invalid media asset for segment: {title}")
+                if width > 12000 or height > 12000 or width * height > 50000000:
                     raise ValueError(f"Image dimensions exceed the safe processing limit: {title}")
 
     # ffprobe can identify a stream even when its media payload is damaged.
