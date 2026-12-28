@@ -297,6 +297,15 @@ class TimelinePreviewMarkupTests(unittest.TestCase):
         self.assertIn("URL.revokeObjectURL", html)
 
 
+    def test_editor_has_mobile_touch_and_accessibility_styles(self):
+        html = (Path(__file__).resolve().parents[1] / "templates" / "index.html").read_text(encoding="utf-8")
+        self.assertIn("@media(max-width:520px)", html)
+        self.assertIn("min-height:48px;touch-action:manipulation", html)
+        self.assertIn(":focus-visible", html)
+        self.assertIn("prefers-reduced-motion:reduce", html)
+        self.assertIn(".preview-stage video{max-height:48vh}", html)
+
+
     def test_editor_syncs_voiceover_audio_to_video_timeline(self):
         html = (Path(__file__).resolve().parents[1] / "templates" / "index.html").read_text(encoding="utf-8")
         self.assertIn("function syncVoicePreview(seg)", html)
