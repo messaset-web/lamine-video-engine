@@ -352,6 +352,8 @@ def render_editorial_video():
         info = run_probe(source)
         if float(info.get("duration", 0)) > 300:
             raise ValueError("المرحلة الأولى تدعم فيديو لا تتجاوز مدته خمس دقائق.")
+        if info.get("audio_streams", 0) > 1 or info.get("subtitle_streams", 0) or info.get("other_streams", 0):
+            raise ValueError("هذا المصدر يحتوي مسارات إضافية. أوقف التركيب حتى لا تُفقد مسارات صوتية أو ترجمة.")
         segments = []
         for index in range(1, 13):
             kind = request.form.get(f"type_{index}", "").strip()
@@ -386,6 +388,16 @@ def render_editorial_video():
                 item["asset_path"] = str(asset_path)
             render_segments.append(item)
         render_editorial_timeline(source, output, render_segments)
+        rendered = run_probe(output)
+        if (rendered["width"], rendered["height"]) != (info["width"], info["height"]):
+            raise ValueError("تغيّرت أبعاد الفيديو أثناء التركيب؛ أوقف المحرك تسليم الناتج.")
+        if info["duration"] and abs(rendered["duration"] - info["duration"]) > max(1.0, info["duration"] * 0.01):
+            raise ValueError("مدة الناتج لا تطابق مدة المصدر.")
+        expected_audio = 1 if info.get("audio_streams", 0) or any(
+            item["type"] == "voiceover" for item in render_segments
+        ) else 0
+        if rendered.get("audio_streams", 0) != expected_audio:
+            raise ValueError("فشل التحقق من المسار الصوتي في الفيديو الناتج.")
         response = send_file(
             output, as_attachment=True, download_name="lamine_editorial_video.mp4",
             mimetype="video/mp4"
