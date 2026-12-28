@@ -73,6 +73,7 @@ input[type=file]{width:100%;font-size:14px}
 <form action="/process" method="post" enctype="multipart/form-data">
 <div class="section">01 / ملف المصدر</div>
 <div class="drop"><strong>اختر فيديو من جهازك</strong><input type="file" name="video" accept=".mp4,.mov,.mkv,.webm,.avi,.m4v,video/*" required><div class="note">الحد الأقصى للملف: 200 ميغابايت.</div></div>
+<div id="source-analysis" class="feature" role="status" aria-live="polite" style="display:none;margin-top:14px"></div>
 <div class="section" style="margin-top:22px">02 / أسلوب المعالجة</div>
 <div class="profiles">
 <label class="profile"><input type="radio" name="profile" value="auto" checked><span>ذكي تلقائي</span></label>
@@ -186,6 +187,46 @@ input[type=file]{width:100%;font-size:14px}
 <div class="timeline-list" id="timeline-list"><div class="timeline-empty">أدخل توقيت عنصر واحد على الأقل لعرض المعاينة.</div></div>
 </div>
 </main>
+<script>
+(()=>{
+ const form=document.querySelector('form[action="/process"]');
+ if(!form)return;
+ const input=form.querySelector('input[name="video"]');
+ const panel=document.getElementById('source-analysis');
+ if(!input||!panel)return;
+ const show=(message)=>{panel.style.display='block';panel.textContent=message;};
+ input.addEventListener('change',async()=>{
+  const file=input.files&&input.files[0];
+  if(!file){panel.style.display='none';panel.replaceChildren();return;}
+  show('جارٍ تحليل خصائص الفيديو قبل المعالجة…');
+  const data=new FormData();data.append('video',file,file.name);
+  try{
+   const response=await fetch('/analyze',{method:'POST',body:data});
+   const result=await response.json();
+   if(!response.ok)throw new Error(result.error||'تعذر تحليل الملف.');
+   const a=result.analysis||{};
+   const rows=[
+    ['المدة',String(a.duration??'—')+' ثانية'],
+    ['الأبعاد',String(a.width??'—')+' × '+String(a.height??'—')],
+    ['معدل الإطارات',a.fps||'—'],
+    ['ترميز الفيديو',a.video_codec||'—'],
+    ['الصوت',a.audio_codec||'لا يوجد'],
+    ['حجم الملف',String(a.size_mb??'—')+' MB']
+   ];
+   panel.replaceChildren();
+   const heading=document.createElement('strong');heading.textContent='اكتمل التحليل التقني للمصدر';panel.appendChild(heading);
+   const list=document.createElement('div');list.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-top:10px';
+   rows.forEach(([label,value])=>{const item=document.createElement('div');item.style.cssText='padding:9px;border:1px solid #ffffff20;border-radius:9px';const name=document.createElement('small');name.textContent=label;name.style.display='block';const val=document.createElement('b');val.textContent=value;item.append(name,val);list.appendChild(item);});
+   panel.appendChild(list);
+   const note=document.createElement('p');note.style.cssText='margin:10px 0 0';note.textContent='فحص أولي فقط؛ سيعيد المحرك التحقق من الملف عند بدء المعالجة.';
+   panel.appendChild(note);
+   if(a.hdr||a.video_streams!==1||a.subtitle_streams||a.other_streams){
+    const warning=document.createElement('p');warning.style.cssText='margin:8px 0 0;color:#ffd28a';warning.textContent='تنبيه: يحتوي المصدر على خصائص أو مسارات قد تمنع المعالجة الآمنة في هذه المرحلة.';panel.appendChild(warning);
+   }
+  }catch(error){show(error.message||'تعذر تحليل الملف.');}
+ });
+})();
+</script>
 <script>
 (function(){
  const track=document.getElementById('timeline-track');
