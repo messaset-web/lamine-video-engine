@@ -37,7 +37,10 @@ def security_headers(response):
 
 @app.errorhandler(413)
 def upload_too_large(_error):
-    flash("حجم الرفع يتجاوز الحد المسموح به (200 ميغابايت). قلّص حجم الملف ثم أعد المحاولة.")
+    message = "حجم الرفع يتجاوز الحد المسموح به (200 ميغابايت). قلّص حجم الملف ثم أعد المحاولة."
+    if request.path == "/analyze":
+        return jsonify({"error": message}), 413
+    flash(message)
     return redirect(url_for("index"))
 
 
