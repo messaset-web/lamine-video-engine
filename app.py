@@ -6,7 +6,9 @@ import secrets
 import shutil
 import subprocess
 import tempfile
+import threading
 import uuid
+from functools import wraps
 from pathlib import Path
 
 from flask import Flask, flash, jsonify, redirect, render_template, request, send_file, url_for
@@ -24,6 +26,23 @@ app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
 MAX_IMAGE_ASSET_BYTES = 25 * 1024 * 1024
 MAX_VOICEOVER_ASSET_BYTES = 64 * 1024 * 1024
 logging.basicConfig(level=logging.INFO)
+
+# The free Render instance has 512 MiB RAM. Never run two FFmpeg jobs at once.
+_RENDER_LOCK = threading.Lock()
+
+
+def single_render_slot(view):
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if not _RENDER_LOCK.acquire(blocking=False):
+            flash("توجد عملية فيديو قيد التنفيذ حالياً. انتظر انتهاءها ثم أعد المحاولة.")
+            return redirect(url_for("index")), 429
+        try:
+            return view(*args, **kwargs)
+        finally:
+            _RENDER_LOCK.release()
+    return wrapped
+
 
 @app.after_request
 def security_headers(response):
@@ -47,8 +66,8 @@ def upload_too_large(_error):
 ALLOWED = {".mp4", ".mov", ".mkv", ".webm", ".avi", ".m4v"}
 PROFILES = {
     "auto": {"label": "ذكي تلقائي"},
-    "balanced": {"crf": "19", "preset": "slow", "label": "متوازن دقيق"},
-    "quality": {"crf": "16", "preset": "slow", "label": "أعلى جودة"},
+    "balanced": {"crf": "19", "preset": "medium", "label": "متوازن دقيق"},
+    "quality": {"crf": "16", "preset": "medium", "label": "أعلى جودة"},
     "compact": {"crf": "23", "preset": "medium", "label": "حجم أصغر"},
 }
 
@@ -105,9 +124,9 @@ def choose_auto_profile(info):
     # Keep source dimensions and frame cadence; select quality level by source size.
     pixels = info.get("width", 0) * info.get("height", 0)
     if pixels >= 3840 * 2160:
-        return {"crf": "17", "preset": "slow", "label": "ذكي تلقائي · 4K"}
+        return {"crf": "17", "preset": "medium", "label": "ذكي تلقائي · 4K"}
     if pixels >= 1920 * 1080:
-        return {"crf": "18", "preset": "slow", "label": "ذكي تلقائي · HD"}
+        return {"crf": "18", "preset": "medium", "label": "ذكي تلقائي · HD"}
     return {"crf": "19", "preset": "medium", "label": "ذكي تلقائي"}
 
 
@@ -198,6 +217,7 @@ def inspect_source():
 
 
 @app.post("/process")
+@single_render_slot
 def process():
     upload = request.files.get("video")
     profile_key = request.form.get("profile", "auto")
@@ -233,9 +253,10 @@ def process():
 
         profile = choose_auto_profile(original) if profile_key == "auto" else PROFILES[profile_key]
         command = [
-            "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", str(source),
+            "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
+            "-filter_threads", "1", "-filter_complex_threads", "1", "-i", str(source),
             "-map", "0:v:0", "-map", "0:a?",
-            "-c:v", "libx264", "-preset", profile["preset"], "-crf", profile["crf"], "-threads", "2",
+            "-c:v", "libx264", "-preset", profile["preset"], "-crf", profile["crf"], "-threads", "1",
             "-pix_fmt", "yuv420p", "-fps_mode", "passthrough",
             "-c:a", "aac", "-b:a", "256k",
             "-map_metadata", "0", "-map_chapters", "0",
@@ -385,6 +406,7 @@ def create_timeline():
 
 
 @app.post("/render")
+@single_render_slot
 def render_editorial_video():
     upload = request.files.get("video")
     if not upload or not upload.filename:
