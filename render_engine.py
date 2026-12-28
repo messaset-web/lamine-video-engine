@@ -166,20 +166,40 @@ def render_editorial_timeline(source, output, segments, *, timeout=900):
         audio_labels.append(f"[{label}]")
 
     has_source_audio = False
+    source_audio_layout = None
     try:
         probe = subprocess.run(
             ["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries",
-             "stream=codec_type", "-of", "csv=p=0", str(source)],
+             "stream=codec_type,channels,channel_layout", "-of", "json", str(source)],
             capture_output=True, text=True, timeout=20, check=True
         )
-        has_source_audio = bool(probe.stdout.strip())
-    except (subprocess.SubprocessError, OSError) as exc:
+        source_audio_streams = json.loads(probe.stdout).get("streams", [])
+        has_source_audio = bool(source_audio_streams)
+        if has_source_audio:
+            source_stream = source_audio_streams[0]
+            # Keep mono sources mono: forcing them to stereo attenuates each channel
+            # during FFmpeg's default mono-to-stereo upmix before amix.
+            source_audio_layout = (
+                "mono" if int(source_stream.get("channels", 0) or 0) == 1
+                else "stereo"
+            )
+    except (subprocess.SubprocessError, OSError, ValueError, TypeError, KeyError) as exc:
         # Never silently drop the source soundtrack when probing fails.
         raise ValueError("Could not verify the source audio stream; rendering was stopped to protect the original audio.") from exc
 
     if audio_labels and has_source_audio:
-        filters.append("[0:a]aresample=48000,aformat=channel_layouts=stereo,asetpts=PTS-STARTPTS[baseaudio]")
-        filters.append("[baseaudio]" + "".join(audio_labels) +
+        for offset, label in enumerate(audio_labels):
+            # Match voiceover channel layout to the source so amix does not
+            # implicitly upmix mono source audio and reduce its per-channel level.
+            filters.append(
+                f"{label}aformat=sample_rates=48000:channel_layouts={source_audio_layout}[voice_mix{offset}]"
+            )
+        filters.append(
+            f"[0:a]aresample=48000,aformat=channel_layouts={source_audio_layout},"
+            "asetpts=PTS-STARTPTS[baseaudio]"
+        )
+        mix_labels = "".join(f"[voice_mix{offset}]" for offset in range(len(audio_labels)))
+        filters.append("[baseaudio]" + mix_labels +
                        f"amix=inputs={len(audio_labels)+1}:duration=first:dropout_transition=0:normalize=0[aout]")
     elif len(audio_labels) == 1:
         filters.append(f"{audio_labels[0]}anull[aout]")
