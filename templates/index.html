@@ -23,8 +23,9 @@ small{display:block;margin-top:18px;color:#829598;font-size:11px;line-height:1.8
 <body>
 <main>
 <div class="brand">LAMINE · VIDEO ENGINE</div>
-<h1>نسخة فيديو جديدة، دون إضافات ظاهرة</h1>
+<h1>محرك هندسة الفيديو · نسخة نظيفة</h1>
 <p>اختر الفيديو فقط. سيفحصه المحرك ثم ينشئ نسخة MP4 جديدة مع الحفاظ على أبعاد الصورة وتتابع الإطارات والصوت، دون شعارات أو عناوين أو مؤثرات مضافة.</p>
+{% with messages = get_flashed_messages() %}{% for message in messages %}<p role="alert" style="margin-top:16px;padding:12px;border:1px solid #d8c58d66;border-radius:10px;color:#f0dca8">{{ message }}</p>{% endfor %}{% endwith %}
 <form id="video-form" action="/process" method="post" enctype="multipart/form-data">
 <input type="hidden" name="profile" value="auto">
 <label class="pick">
@@ -41,23 +42,13 @@ small{display:block;margin-top:18px;color:#829598;font-size:11px;line-height:1.8
  const form=document.getElementById('video-form');
  const input=document.getElementById('video-file');
  const status=document.getElementById('status');
- let busy=false;
- input.addEventListener('change',async()=>{
+ input.addEventListener('change',()=>{
   const file=input.files&&input.files[0];
-  if(!file||busy)return;
+  if(!file)return;
   if(file.size>200*1024*1024){status.textContent='حجم الملف أكبر من 200 ميغابايت.';input.value='';return;}
-  busy=true;input.disabled=true;status.textContent='جارٍ فحص الفيديو…';
-  try{
-   const data=new FormData();data.append('video',file,file.name);
-   const response=await fetch('/analyze',{method:'POST',body:data});
-   const result=await response.json();
-   if(!response.ok)throw new Error(result.error||'تعذر فحص الفيديو.');
-   status.textContent='اكتمل الفحص. جارٍ إنشاء النسخة الجديدة…';
-   form.submit();
-  }catch(error){
-   status.textContent=error.message||'تعذرت المعالجة. حاول بملف آخر.';
-   input.disabled=false;input.value='';busy=false;
-  }
+  status.textContent='جارٍ رفع الفيديو ومعالجته… لا تغلق الصفحة حتى يبدأ التنزيل.';
+  input.disabled=false;
+  form.submit();
  });
 })();
 </script>
