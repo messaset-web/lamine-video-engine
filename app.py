@@ -139,6 +139,7 @@ def inspect_source():
         if source.stat().st_size == 0:
             raise ValueError("empty upload")
         info = run_probe(source)
+        validate_video_dimensions(info)
         digest = hashlib.sha256()
         with source.open("rb") as stream:
             for chunk in iter(lambda: stream.read(1024 * 1024), b""):
@@ -252,6 +253,7 @@ def process():
 
 def _source_metadata(source):
     info = run_probe(source)
+    validate_video_dimensions(info)
     digest = hashlib.sha256()
     with source.open("rb") as stream:
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
