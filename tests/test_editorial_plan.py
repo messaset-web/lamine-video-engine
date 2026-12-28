@@ -33,6 +33,21 @@ class EditorialPlanTests(unittest.TestCase):
                         [{"start": start, "end": end, "type": "title_card", "title": "Opening"}],
                     )
 
+    def test_timeline_allows_simultaneous_editorial_layers(self):
+        plan = build_timeline(self.source, [
+            {"start": 4, "end": 12, "type": "title_card", "title": "Opening title"},
+            {"start": 6, "end": 14, "type": "voiceover", "title": "Narration"},
+            {"start": 6, "end": 10, "type": "image", "title": "Supporting image"},
+        ])
+        self.assertEqual(
+            [item["type"] for item in plan["segments"]],
+            ["title_card", "image", "voiceover"],
+        )
+        self.assertEqual(
+            [(item["start_seconds"], item["end_seconds"]) for item in plan["segments"]],
+            [(4.0, 12.0), (6.0, 10.0), (6.0, 14.0)],
+        )
+
     def test_builds_four_part_production_structure(self):
         plan = build_editorial_plan(self.source, **self.fields)
         self.assertEqual(len(plan["production_structure"]), 4)
