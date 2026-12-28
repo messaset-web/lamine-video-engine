@@ -22,6 +22,32 @@ class ProvenanceManifestTests(unittest.TestCase):
             build_provenance_manifest({}, rights_status="guaranteed-safe",
                                       contribution="A sufficiently detailed editorial contribution.")
 
+    def test_rejects_added_assets_when_not_a_list(self):
+        with self.assertRaisesRegex(ValueError, "list of asset description objects"):
+            build_provenance_manifest(
+                {}, rights_status="owned",
+                contribution="Original narration and contextual analysis.",
+                added_assets="not-a-list",
+            )
+
+    def test_rejects_non_object_added_asset(self):
+        with self.assertRaisesRegex(ValueError, "list of asset description objects"):
+            build_provenance_manifest(
+                {}, rights_status="owned",
+                contribution="Original narration and contextual analysis.",
+                added_assets=[{"type": "image"}, "unexpected-entry"],
+            )
+
+    def test_copies_added_asset_descriptions(self):
+        asset = {"type": "image", "description": "Creator-made illustration"}
+        result = build_provenance_manifest(
+            {}, rights_status="owned",
+            contribution="Original narration and contextual analysis.",
+            added_assets=[asset],
+        )
+        self.assertEqual(result["added_assets"], [asset])
+        self.assertIsNot(result["added_assets"][0], asset)
+
     def test_rejects_empty_contribution(self):
         with self.assertRaises(ValueError):
             build_provenance_manifest({}, rights_status="licensed", contribution="   ")
