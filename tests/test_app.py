@@ -1,0 +1,49 @@
+import unittest
+
+import app as engine
+
+
+class VideoEngineTests(unittest.TestCase):
+    def setUp(self):
+        engine.app.config.update(TESTING=True)
+        self.client = engine.app.test_client()
+
+    def test_health_endpoint(self):
+        response = self.client.get("/health")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["status"], "ok")
+
+    def test_home_page_loads(self):
+        response = self.client.get("/")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("محرك هندسة الفيديو".encode(), response.data)
+
+    def test_auto_profile_for_4k(self):
+        profile = engine.choose_auto_profile({"width": 3840, "height": 2160})
+        self.assertEqual(profile["crf"], "17")
+        self.assertEqual(profile["preset"], "slow")
+
+    def test_auto_profile_for_hd(self):
+        profile = engine.choose_auto_profile({"width": 1920, "height": 1080})
+        self.assertEqual(profile["crf"], "18")
+
+    def test_auto_profile_for_small_video(self):
+        profile = engine.choose_auto_profile({"width": 640, "height": 480})
+        self.assertEqual(profile["crf"], "19")
+
+    def test_unknown_profile_falls_back_to_auto(self):
+        self.assertIn("auto", engine.PROFILES)
+
+    def test_rejects_unsupported_extension(self):
+        response = self.client.post(
+            "/process",
+            data={"video": ( __import__("io").BytesIO(b"not a video"), "payload.exe")},
+            content_type="multipart/form-data",
+            follow_redirects=True,
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("صيغة الملف غير مدعومة".encode(), response.data)
+
+
+if __name__ == "__main__":
+    unittest.main()
