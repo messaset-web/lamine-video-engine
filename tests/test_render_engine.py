@@ -42,12 +42,12 @@ class EditorialRenderIntegrationTests(unittest.TestCase):
             self.assertEqual((video["width"], video["height"]), (640, 360))
             self.assertGreater(float(data["format"]["duration"]), 1.8)
 
-    def test_rejects_non_text_assets_in_first_render_stage(self):
+    def test_rejects_missing_voiceover_asset(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             source = root / "source.mp4"
             output = root / "out.mp4"
-            with self.assertRaisesRegex(ValueError, "supports title cards"):
+            with self.assertRaisesRegex(ValueError, "Missing uploaded asset"):
                 render_title_overlays(source, output, [{
                     "type": "voiceover", "title": "Narration",
                     "start_seconds": 0, "end_seconds": 1,
