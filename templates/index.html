@@ -76,7 +76,27 @@ button:active{transform:scale(.99)}
 <button type="submit" style="margin-top:14px">فحص المصدر وإنشاء تقرير الأصالة</button>
 </form>
 </section>
-<div class="features">
+
+<div class="rule"></div>
+<section aria-labelledby="editorial-title">
+<div class="section" id="editorial-title">04 / استوديو التخطيط التحريري</div>
+<p class="lead">حوّل فكرة الفيديو إلى موجز إنتاج منظم: هدف واضح، جمهور محدد، نص تعليق أصلي، وملاحظات للمصادر. ينشئ المحرك ملف خطة قابلًا للتنزيل دون تعديل الفيديو المصدر.</p>
+<form action="/plan" method="post" enctype="multipart/form-data">
+<div class="drop" style="margin-top:14px"><strong>اختر ملف الفيديو المصدر</strong><input type="file" name="video" accept=".mp4,.mov,.mkv,.webm,.avi,.m4v,video/*" required></div>
+<label class="section" for="plan-title" style="display:block;margin-top:18px">عنوان الإنتاج</label>
+<input id="plan-title" name="title" minlength="3" maxlength="140" required placeholder="عنوان واضح للعمل" style="width:100%;padding:13px;border-radius:11px;background:#132832;color:#fff;border:1px solid var(--line);font:inherit">
+<label class="section" for="plan-objective" style="display:block;margin-top:18px">الهدف التحريري</label>
+<textarea id="plan-objective" name="objective" minlength="20" maxlength="1200" required placeholder="ما الذي سيضيفه هذا العمل للمشاهد؟" style="width:100%;min-height:85px;padding:13px;border-radius:11px;background:#132832;color:#fff;border:1px solid var(--line);font:inherit;line-height:1.8"></textarea>
+<label class="section" for="plan-audience" style="display:block;margin-top:18px">الجمهور المستهدف</label>
+<input id="plan-audience" name="audience" minlength="3" maxlength="240" required placeholder="مثلاً: المهتمون بالتاريخ أو النقد السينمائي" style="width:100%;padding:13px;border-radius:11px;background:#132832;color:#fff;border:1px solid var(--line);font:inherit">
+<label class="section" for="plan-narration" style="display:block;margin-top:18px">نص التعليق أو التحليل الأصلي</label>
+<textarea id="plan-narration" name="narration" minlength="30" maxlength="12000" required placeholder="اكتب التعليق الذي سيضيف تفسيراً أو تحليلاً أو سياقاً جديداً..." style="width:100%;min-height:140px;padding:13px;border-radius:11px;background:#132832;color:#fff;border:1px solid var(--line);font:inherit;line-height:1.8"></textarea>
+<label class="section" for="plan-sources" style="display:block;margin-top:18px">ملاحظات المصادر والحقوق</label>
+<textarea id="plan-sources" name="source_notes" minlength="10" maxlength="2000" required placeholder="اذكر مصدر المادة وأساس حقك في استخدامها والمراجع التي ستعتمد عليها..." style="width:100%;min-height:85px;padding:13px;border-radius:11px;background:#132832;color:#fff;border:1px solid var(--line);font:inherit;line-height:1.8"></textarea>
+<button type="submit" style="margin-top:14px">إنشاء خطة الإنتاج التحريري</button>
+</form>
+</section>
+\n<div class="features">
 <div class="feature"><b>تحليل المصدر</b>قراءة الدقة والمدة والترميز وخصائص الألوان.</div>
 <div class="feature"><b>ترميز متكيف</b>اختيار إعدادات الجودة بحسب دقة المصدر.</div>
 <div class="feature"><b>حفظ المسار</b>الحفاظ على أبعاد الصورة وتتابع الإطارات والمسارات الصوتية.</div>
