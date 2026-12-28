@@ -25,8 +25,10 @@ app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
 
 MAX_IMAGE_ASSET_BYTES = 25 * 1024 * 1024
 MAX_VOICEOVER_ASSET_BYTES = 64 * 1024 * 1024
-# 4K UHD fits the 512 MiB instance; larger frames risk FFmpeg OOM.
-MAX_VIDEO_PIXELS = 12_000_000
+# Keep the free 512 MiB instance within a conservative memory budget.
+# 4K UHD is the upper pixel ceiling; actual codec support also depends on source complexity.
+MAX_VIDEO_PIXELS = 8_294_400
+MAX_VIDEO_DURATION_SECONDS = 300
 logging.basicConfig(level=logging.INFO)
 
 # The free Render instance has 512 MiB RAM. Never run two FFmpeg jobs at once.
@@ -122,7 +124,12 @@ def validate_video_dimensions(info):
     if width <= 0 or height <= 0:
         raise ValueError("تعذر التحقق من أبعاد الفيديو المصدر.")
     if width > 12000 or height > 12000 or width * height > MAX_VIDEO_PIXELS:
-        raise ValueError("أبعاد الفيديو تتجاوز حدود المعالجة الآمنة في هذه المرحلة.")
+        raise ValueError("أبعاد الفيديو تتجاوز حدود المعالجة الآمنة للخطة المجانية (حتى 4K UHD).")
+    duration = float(info.get("duration", 0) or 0)
+    if duration <= 0:
+        raise ValueError("تعذر التحقق من مدة الفيديو المصدر.")
+    if duration > MAX_VIDEO_DURATION_SECONDS:
+        raise ValueError("مدة الفيديو تتجاوز الحد الآمن للخطة المجانية (5 دقائق).")
 
 
 def choose_auto_profile(info):
@@ -261,9 +268,11 @@ def process():
         profile = choose_auto_profile(original) if profile_key == "auto" else PROFILES[profile_key]
         command = [
             "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
-            "-filter_threads", "1", "-filter_complex_threads", "1", "-i", str(source),
+            "-filter_threads", "1", "-filter_complex_threads", "1", "-threads", "1",
+            "-probesize", "5M", "-analyzeduration", "5M", "-i", str(source),
             "-map", "0:v:0", "-map", "0:a?",
-            "-c:v", "libx264", "-preset", profile["preset"], "-crf", profile["crf"], "-threads", "1",
+            "-c:v", "libx264", "-preset", profile["preset"], "-crf", profile["crf"],
+            "-threads", "1", "-x264-params", "rc-lookahead=5:sync-lookahead=0:threads=1",
             "-pix_fmt", "yuv420p", "-fps_mode", "passthrough",
             "-c:a", "aac", "-b:a", "256k",
             "-map_metadata", "0", "-map_chapters", "0",
