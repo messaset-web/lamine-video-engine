@@ -203,6 +203,22 @@ class EditorialRenderIntegrationTests(unittest.TestCase):
                         "title": "Unreadable narration", "asset_path": str(voice),
                     }])
 
+    def test_rejects_image_above_free_tier_4k_pixel_budget_before_decode(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            image = root / "large.png"
+            image.write_bytes(b"placeholder")
+            probe_result = subprocess.CompletedProcess(
+                args=["ffprobe"], returncode=0, stdout="video,5000,2000\\n", stderr=""
+            )
+            with patch("render_engine.subprocess.run", return_value=probe_result) as mocked:
+                with self.assertRaisesRegex(ValueError, "dimensions exceed"):
+                    render_editorial_timeline(root / "source.mp4", root / "out.mp4", [{
+                        "start_seconds": 0, "end_seconds": 1, "type": "image",
+                        "title": "Large image", "asset_path": str(image),
+                    }])
+                self.assertEqual(mocked.call_count, 1)
+
     def test_rejects_oversized_image_dimensions_before_decode(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
