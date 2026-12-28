@@ -91,9 +91,6 @@ class VideoEngineTests(unittest.TestCase):
         self.assertIn("صيغة الملف غير مدعومة".encode(), response.data)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
     def test_analyze_endpoint_rejects_unsafe_dimensions(self):
         import io
         from unittest.mock import patch
@@ -115,6 +112,9 @@ if __name__ == "__main__":
             content_type="multipart/form-data",
         )
         self.assertEqual(response.status_code, 400)
+
+if __name__ == "__main__":
+    unittest.main()
 
 class PreflightAnalysisMarkupTests(unittest.TestCase):
     def test_main_upload_form_displays_preflight_analysis(self):
