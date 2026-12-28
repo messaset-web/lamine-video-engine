@@ -14,6 +14,25 @@ class EditorialPlanTests(unittest.TestCase):
             "source_notes": "Source ownership and permission records are kept by the creator.",
         }
 
+
+    def test_timeline_rejects_non_finite_source_duration(self):
+        for duration in (float("nan"), float("inf"), float("-inf")):
+            with self.subTest(duration=duration):
+                with self.assertRaisesRegex(ValueError, "duration"):
+                    build_timeline(
+                        dict(self.source, duration=duration),
+                        [{"start": 1, "end": 5, "type": "title_card", "title": "Opening"}],
+                    )
+
+    def test_timeline_rejects_non_finite_segment_times(self):
+        for start, end in ((float("nan"), 5), (1, float("nan")), (float("inf"), 5), (1, float("inf"))):
+            with self.subTest(start=start, end=end):
+                with self.assertRaisesRegex(ValueError, "finite"):
+                    build_timeline(
+                        self.source,
+                        [{"start": start, "end": end, "type": "title_card", "title": "Opening"}],
+                    )
+
     def test_builds_four_part_production_structure(self):
         plan = build_editorial_plan(self.source, **self.fields)
         self.assertEqual(len(plan["production_structure"]), 4)
