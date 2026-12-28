@@ -182,6 +182,11 @@ class VideoEngineTests(unittest.TestCase):
 
 
 class CleanCopyWorkflowMarkupTests(unittest.TestCase):
+    def test_content_security_policy_allows_the_local_upload_handler(self):
+        response = engine.app.test_client().get("/")
+        policy = response.headers.get("Content-Security-Policy", "")
+        self.assertIn("script-src 'self' 'unsafe-inline'", policy)
+
     def test_main_page_offers_one_automatic_video_upload(self):
         from pathlib import Path
         html = (Path(__file__).resolve().parents[1] / "templates" / "index.html").read_text(encoding="utf-8")
@@ -189,7 +194,7 @@ class CleanCopyWorkflowMarkupTests(unittest.TestCase):
         self.assertIn('name="video"', html)
         self.assertIn('name="profile" value="auto"', html)
         self.assertIn("form.submit()", html)
-        self.assertIn("لا شعارات أو عناوين أو مؤثرات مضافة", html)
+        self.assertIn("دون شعارات أو عناوين أو مؤثرات مضافة", html)
         self.assertIn("get_flashed_messages()", html)
         self.assertNotIn('action="/timeline"', html)
         self.assertNotIn('action="/inspect"', html)
