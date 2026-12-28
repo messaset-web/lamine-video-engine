@@ -37,7 +37,10 @@ def single_render_slot(view):
     @wraps(view)
     def wrapped(*args, **kwargs):
         if not _RENDER_LOCK.acquire(blocking=False):
-            flash("توجد عملية فيديو قيد التنفيذ حالياً. انتظر انتهاءها ثم أعد المحاولة.")
+            message = "توجد عملية تحليل أو معالجة فيديو قيد التنفيذ حالياً. انتظر انتهاءها ثم أعد المحاولة."
+            if request.path == "/analyze":
+                return jsonify({"error": message}), 429
+            flash(message)
             return redirect(url_for("index")), 429
         try:
             return view(*args, **kwargs)
@@ -143,6 +146,7 @@ def index():
 
 
 @app.post("/analyze")
+@single_render_slot
 def analyze():
     """Return a temporary preflight analysis without retaining the uploaded source."""
     upload = request.files.get("video")
@@ -171,6 +175,7 @@ def analyze():
 
 
 @app.post("/inspect")
+@single_render_slot
 def inspect_source():
     upload = request.files.get("video")
     rights_status = request.form.get("rights_status", "")
@@ -329,6 +334,7 @@ def _json_download(payload, filename, prefix):
 
 
 @app.post("/plan")
+@single_render_slot
 def create_editorial_plan():
     upload = request.files.get("video")
     if not upload or not upload.filename:
@@ -365,6 +371,7 @@ def create_editorial_plan():
 
 
 @app.post("/timeline")
+@single_render_slot
 def create_timeline():
     upload = request.files.get("video")
     if not upload or not upload.filename:
