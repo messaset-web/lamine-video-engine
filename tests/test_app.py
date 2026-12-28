@@ -95,16 +95,22 @@ class VideoEngineTests(unittest.TestCase):
 
     def test_auto_profile_for_4k(self):
         profile = engine.choose_auto_profile({"width": 3840, "height": 2160})
-        self.assertEqual(profile["crf"], "17")
+        self.assertEqual(profile["crf"], "20")
         self.assertEqual(profile["preset"], "veryfast")
 
     def test_auto_profile_for_hd(self):
         profile = engine.choose_auto_profile({"width": 1920, "height": 1080})
-        self.assertEqual(profile["crf"], "18")
+        self.assertEqual(profile["crf"], "21")
 
     def test_auto_profile_for_small_video(self):
         profile = engine.choose_auto_profile({"width": 640, "height": 480})
-        self.assertEqual(profile["crf"], "19")
+        self.assertEqual(profile["crf"], "23")
+
+    def test_auto_profile_preserves_compatible_aac_audio(self):
+        from pathlib import Path
+        source = (Path(__file__).resolve().parents[1] / "app.py").read_text(encoding="utf-8")
+        self.assertIn('["-c:a", "copy"] if original.get("audio_codec") == "aac"', source)
+        self.assertNotIn('"-b:a", "256k"', source)
 
     def test_unknown_profile_falls_back_to_auto(self):
         self.assertIn("auto", engine.PROFILES)
