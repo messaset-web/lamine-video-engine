@@ -91,6 +91,19 @@ class VideoEngineTests(unittest.TestCase):
         self.assertIn("صيغة الملف غير مدعومة".encode(), response.data)
 
 
+    def test_analyze_endpoint_returns_json_for_oversized_upload(self):
+        import io
+        previous = engine.app.config["MAX_CONTENT_LENGTH"]
+        engine.app.config["MAX_CONTENT_LENGTH"] = 4
+        self.addCleanup(engine.app.config.update, MAX_CONTENT_LENGTH=previous)
+        response = self.client.post(
+            "/analyze",
+            data={"video": (io.BytesIO(b"this-is-too-large"), "sample.mp4")},
+            content_type="multipart/form-data",
+        )
+        self.assertEqual(response.status_code, 413)
+        self.assertIn("error", response.get_json())
+
     def test_analyze_endpoint_rejects_unsafe_dimensions(self):
         import io
         from unittest.mock import patch
