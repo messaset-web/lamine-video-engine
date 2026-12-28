@@ -163,6 +163,56 @@ class EditorialRenderRouteTests(unittest.TestCase):
         render.assert_not_called()
 
 
+    @patch("app.render_editorial_timeline")
+    @patch("app.run_probe")
+    def test_render_route_passes_uploaded_voiceover_asset(self, probe, render):
+        probe.side_effect = [
+            {"duration": 12.0, "width": 640, "height": 360, "video_streams": 1,
+             "audio_streams": 0, "subtitle_streams": 0, "other_streams": 0, "hdr": False},
+            {"duration": 12.0, "width": 640, "height": 360, "video_streams": 1,
+             "audio_streams": 1, "hdr": False},
+        ]
+        def create_output(source, output, segments):
+            self.assertTrue(Path(segments[0]["asset_path"]).is_file())
+            self.assertEqual(segments[0]["type"], "voiceover")
+            self.assertEqual(Path(segments[0]["asset_path"]).suffix, ".wav")
+            output.write_bytes(b"mock-mp4-with-voiceover")
+            return output
+        render.side_effect = create_output
+        response = self.client.post(
+            "/render",
+            data={
+                "video": (io.BytesIO(b"source-video"), "source.mp4"),
+                "start_1": "1", "end_1": "4", "type_1": "voiceover",
+                "title_1": "Creator narration",
+                "asset_1": (io.BytesIO(b"fake-wave-bytes"), "narration.wav"),
+            },
+            content_type="multipart/form-data",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.mimetype, "video/mp4")
+        render.assert_called_once()
+
+    @patch("app.render_editorial_timeline")
+    @patch("app.run_probe")
+    def test_render_route_rejects_voiceover_without_uploaded_asset(self, probe, render):
+        probe.return_value = {
+            "duration": 12.0, "width": 640, "height": 360, "video_streams": 1,
+            "audio_streams": 0, "subtitle_streams": 0, "other_streams": 0, "hdr": False,
+        }
+        response = self.client.post(
+            "/render",
+            data={
+                "video": (io.BytesIO(b"source-video"), "source.mp4"),
+                "start_1": "1", "end_1": "4", "type_1": "voiceover",
+                "title_1": "Missing narration file",
+            },
+            content_type="multipart/form-data",
+        )
+        self.assertEqual(response.status_code, 302)
+        render.assert_not_called()
+
+
 class TimelinePreviewMarkupTests(unittest.TestCase):
     def test_editor_has_local_video_preview_and_timed_overlay(self):
         html = (Path(__file__).resolve().parents[1] / "templates" / "index.html").read_text(encoding="utf-8")
