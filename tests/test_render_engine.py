@@ -248,5 +248,31 @@ class EditorialRenderIntegrationTests(unittest.TestCase):
             self.assertGreater(tone_amplitude(0.75, 1.05, 880), 500)
 
 
+    def test_preserves_source_frame_count_and_frame_rate(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "source-24fps.mp4"
+            output = root / "rendered-24fps.mp4"
+            subprocess.run([
+                "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+                "-f", "lavfi", "-i", "testsrc2=size=320x180:rate=24:duration=2",
+                "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p", str(source),
+            ], check=True, capture_output=True, text=True)
+            render_editorial_timeline(source, output, [{
+                "start_seconds": 0.2, "end_seconds": 1.8,
+                "type": "title_card", "title": "Frame cadence check",
+            }])
+            probe = subprocess.run([
+                "ffprobe", "-v", "error", "-count_frames",
+                "-select_streams", "v:0", "-show_entries",
+                "stream=avg_frame_rate,nb_read_frames,width,height",
+                "-of", "json", str(output),
+            ], check=True, capture_output=True, text=True)
+            video = json.loads(probe.stdout)["streams"][0]
+            self.assertEqual(video["avg_frame_rate"], "24/1")
+            self.assertEqual(int(video["nb_read_frames"]), 48)
+            self.assertEqual((video["width"], video["height"]), (320, 180))
+
+
 if __name__ == "__main__":
     unittest.main()
