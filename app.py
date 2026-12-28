@@ -430,11 +430,6 @@ def render_editorial_video():
     return redirect(url_for("index"))
 
 
-@app.errorhandler(413)
-def too_large(_error):
-    flash("حجم الملف يتجاوز الحد المسموح (200 ميغابايت).")
-    return redirect(url_for("index"))
-
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", "10000")))
