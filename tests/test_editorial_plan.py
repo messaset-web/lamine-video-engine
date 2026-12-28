@@ -1,6 +1,6 @@
 import unittest
 
-from editorial_plan import build_editorial_plan
+from editorial_plan import build_editorial_plan, build_timeline
 
 
 class EditorialPlanTests(unittest.TestCase):
