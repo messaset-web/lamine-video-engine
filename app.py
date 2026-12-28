@@ -86,6 +86,15 @@ def run_probe(path):
     }
 
 
+def validate_video_dimensions(info):
+    width = int(info.get("width", 0) or 0)
+    height = int(info.get("height", 0) or 0)
+    if width <= 0 or height <= 0:
+        raise ValueError("تعذر التحقق من أبعاد الفيديو المصدر.")
+    if width > 12000 or height > 12000 or width * height > 50000000:
+        raise ValueError("أبعاد الفيديو تتجاوز حدود المعالجة الآمنة في هذه المرحلة.")
+
+
 def choose_auto_profile(info):
     # Keep source dimensions and frame cadence; select quality level by source size.
     pixels = info.get("width", 0) * info.get("height", 0)
@@ -177,6 +186,7 @@ def process():
         if source.stat().st_size == 0:
             raise ValueError("empty upload")
         original = run_probe(source)
+        validate_video_dimensions(original)
         if original["video_streams"] != 1 or original["subtitle_streams"] or original["other_streams"]:
             flash("يحتوي الملف على مسارات إضافية أو ترجمات. أوقف المحرك التحويل حتى لا يفقد جزءاً من المحتوى.")
             return redirect(url_for("index"))
@@ -357,11 +367,7 @@ def render_editorial_video():
         if source.stat().st_size == 0:
             raise ValueError("empty upload")
         info = run_probe(source)
-        width, height = int(info.get("width", 0) or 0), int(info.get("height", 0) or 0)
-        if width <= 0 or height <= 0:
-            raise ValueError("تعذر التحقق من أبعاد الفيديو المصدر.")
-        if width > 12000 or height > 12000 or width * height > 50000000:
-            raise ValueError("أبعاد الفيديو تتجاوز حدود المعالجة الآمنة في هذه المرحلة.")
+        validate_video_dimensions(info)
         if float(info.get("duration", 0)) > 300:
             raise ValueError("المرحلة الأولى تدعم فيديو لا تتجاوز مدته خمس دقائق.")
         if info.get("video_streams", 1) > 1:
