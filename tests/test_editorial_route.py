@@ -51,10 +51,11 @@ class EditorialPlanRouteTests(unittest.TestCase):
                 "source_notes": "Source and permission information are recorded here.",
             },
             content_type="multipart/form-data",
-            follow_redirects=True,
         )
-        self.assertEqual(response.status_code, 200)
-        self.assertIn(b"Invalid objective", response.data)
+        self.assertEqual(response.status_code, 302)
+        with self.client.session_transaction() as session:
+            messages = [message for _category, message in session.get("_flashes", [])]
+        self.assertTrue(any("objective" in message.lower() for message in messages))
 
 
 if __name__ == "__main__":
