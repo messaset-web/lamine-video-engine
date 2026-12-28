@@ -97,6 +97,32 @@ class EditorialRenderRouteTests(unittest.TestCase):
 
     @patch("app.render_editorial_timeline")
     @patch("app.run_probe")
+    def test_render_route_rejects_missing_audio_in_output(self, probe, render):
+        probe.side_effect = [
+            {"duration": 12.0, "width": 640, "height": 360, "video_streams": 1,
+             "audio_streams": 1, "subtitle_streams": 0, "other_streams": 0, "hdr": False},
+            {"duration": 12.0, "width": 640, "height": 360, "video_streams": 1,
+             "audio_streams": 0, "hdr": False},
+        ]
+        def create_output(source, output, segments):
+            output.write_bytes(b"mock-mp4-with-lost-audio")
+            return output
+        render.side_effect = create_output
+        response = self.client.post(
+            "/render",
+            data={
+                "video": (io.BytesIO(b"source-video"), "source.mp4"),
+                "start_1": "1", "end_1": "4", "type_1": "title_card",
+                "title_1": "Original Arabic title",
+            },
+            content_type="multipart/form-data",
+        )
+        self.assertEqual(response.status_code, 302)
+        render.assert_called_once()
+
+
+    @patch("app.render_editorial_timeline")
+    @patch("app.run_probe")
     def test_render_route_refuses_multiple_source_audio_tracks(self, probe, render):
         probe.return_value = {
             "duration": 12.0, "width": 640, "height": 360,
