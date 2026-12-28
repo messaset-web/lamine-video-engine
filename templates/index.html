@@ -183,26 +183,31 @@ button:active{transform:scale(.99)}
  }
  function syncVoicePreview(seg){
   if(!seg||seg.type!=='voiceover'){
-   if(!voicePreview.paused)voicePreview.pause();
-   voiceSegmentIndex=0;
+   stopVoicePreview();
    return;
   }
   const input=document.querySelector('[name="asset_'+seg.i+'"]');
   const file=input?.files?.[0];
   if(!file||!file.type.startsWith('audio/')){
-   if(!voicePreview.paused)voicePreview.pause();
+   stopVoicePreview();
    return;
   }
   if(voiceFile!==file||voiceSegmentIndex!==seg.i){
    if(voiceUrl)URL.revokeObjectURL(voiceUrl);
    voiceUrl=URL.createObjectURL(file);voiceFile=file;voiceSegmentIndex=seg.i;
    voicePreview.src=voiceUrl;voicePreview.load();
+   return;
   }
+  if(voicePreview.readyState<1||!Number.isFinite(voicePreview.duration))return;
   const offset=Math.max(0,video.currentTime-seg.start);
-  if(Number.isFinite(voicePreview.duration)&&offset<voicePreview.duration&&Math.abs(voicePreview.currentTime-offset)>0.35){
+  if(offset>=voicePreview.duration){
+   voicePreview.pause();
+   return;
+  }
+  if(Math.abs(voicePreview.currentTime-offset)>0.35){
    try{voicePreview.currentTime=offset;}catch(_){}
   }
-  if(!video.paused&&!video.ended&&offset<voicePreview.duration){
+  if(!video.paused&&!video.ended){
    voicePreview.play().catch(()=>{status.textContent='اضغط تشغيل الفيديو لمعاينة التعليق الصوتي.';});
   }else voicePreview.pause();
  }
@@ -255,6 +260,7 @@ button:active{transform:scale(.99)}
   }
   overlay.hidden=overlay.childElementCount===0;
  }
+ voicePreview.addEventListener('loadedmetadata',()=>syncVoicePreview(activeSegment()));
  if(video){
   video.addEventListener('loadedmetadata',()=>{
    const duration=video.duration;
