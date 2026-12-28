@@ -55,14 +55,18 @@ def _validate_asset(path, expected_type, title):
     if expected_type not in stream_types:
         raise ValueError(f"Uploaded asset has no {expected_type} stream: {title}")
 
-    # ffprobe can identify a container/stream without proving that its media
-    # payload is decodable. Decode one frame for still-image inputs as a
-    # second, inexpensive validation step before the full render.
-    if expected_type == "video":
+    # ffprobe can identify a stream even when its media payload is damaged.
+    # Decode a small sample before the full render to catch truncated or
+    # otherwise unreadable creator uploads early.
+    if expected_type in {"video", "audio"}:
         try:
+            decode_args = (
+                ["-frames:v", "1"] if expected_type == "video"
+                else ["-map", "0:a:0", "-frames:a", "1"]
+            )
             subprocess.run(
                 ["ffmpeg", "-nostdin", "-hide_banner", "-v", "error",
-                 "-i", str(path), "-frames:v", "1", "-f", "null", "-"],
+                 "-i", str(path), *decode_args, "-f", "null", "-"],
                 capture_output=True, text=True, timeout=20, check=True
             )
         except (subprocess.SubprocessError, OSError) as exc:
