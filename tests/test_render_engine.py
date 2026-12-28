@@ -358,9 +358,9 @@ class EditorialRenderIntegrationTests(unittest.TestCase):
 
             # The original 440 Hz soundtrack must remain audible before and during narration.
             source_level = tone_amplitude(source_samples, 0.15, 0.45, 440)
-output_level = tone_amplitude(samples, 0.15, 0.45, 440)
-self.assertGreater(source_level, 800)
-self.assertGreater(output_level, source_level * 0.85)
+            output_level = tone_amplitude(samples, 0.15, 0.45, 440)
+            self.assertGreater(source_level, 800)
+            self.assertGreater(output_level, source_level * 0.85)
             self.assertGreater(tone_amplitude(samples, 0.75, 1.05, 440), 500)
             # The added 880 Hz voiceover must also be present in its scheduled interval.
             self.assertGreater(tone_amplitude(samples, 0.75, 1.05, 880), 500)
