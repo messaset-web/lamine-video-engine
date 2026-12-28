@@ -24,7 +24,7 @@ small{display:block;margin-top:18px;color:#829598;font-size:11px;line-height:1.8
 <main>
 <div class="brand">LAMINE · VIDEO ENGINE</div>
 <h1>محرك هندسة الفيديو · نسخة نظيفة</h1>
-<p>اختر الفيديو فقط. سيفحصه المحرك ثم ينشئ نسخة MP4 جديدة مع الحفاظ على أبعاد الصورة وتتابع الإطارات والصوت، دون شعارات أو عناوين أو مؤثرات مضافة.</p>
+<p>اختر الفيديو فقط. سيضغط المحرك الصورة بإعدادات متوازنة لتقليل الحجم مع الحفاظ على الأبعاد وتتابع الإطارات، وينقل الصوت الأصلي كما هو عندما يكون متوافقاً. لا يضيف شعارات أو عناوين أو مؤثرات.</p>
 {% with messages = get_flashed_messages() %}{% for message in messages %}<p role="alert" style="margin-top:16px;padding:12px;border:1px solid #d8c58d66;border-radius:10px;color:#f0dca8">{{ message }}</p>{% endfor %}{% endwith %}
 <form id="video-form" action="/process" method="post" enctype="multipart/form-data">
 <input type="hidden" name="profile" value="auto">
