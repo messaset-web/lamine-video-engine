@@ -20,6 +20,9 @@ app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
 app.config["MAX_CONTENT_LENGTH"] = 200 * 1024 * 1024
 app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
+
+MAX_IMAGE_ASSET_BYTES = 25 * 1024 * 1024
+MAX_VOICEOVER_ASSET_BYTES = 64 * 1024 * 1024
 logging.basicConfig(level=logging.INFO)
 
 @app.after_request
@@ -407,6 +410,16 @@ def render_editorial_video():
                 asset.save(asset_path)
                 if not asset_path.is_file() or asset_path.stat().st_size == 0:
                     raise ValueError("ملف الإضافة فارغ أو تعذر حفظه.")
+                asset_size = asset_path.stat().st_size
+                asset_limit = (
+                    MAX_IMAGE_ASSET_BYTES if item["type"] == "image"
+                    else MAX_VOICEOVER_ASSET_BYTES
+                )
+                if asset_size > asset_limit:
+                    limit_mb = asset_limit // (1024 * 1024)
+                    raise ValueError(
+                        f"حجم ملف الإضافة يتجاوز الحد المسموح ({limit_mb} ميغابايت)."
+                    )
                 item["asset_path"] = str(asset_path)
             render_segments.append(item)
         render_editorial_timeline(source, output, render_segments)
