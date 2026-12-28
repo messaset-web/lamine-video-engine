@@ -352,8 +352,12 @@ def render_editorial_video():
         info = run_probe(source)
         if float(info.get("duration", 0)) > 300:
             raise ValueError("المرحلة الأولى تدعم فيديو لا تتجاوز مدته خمس دقائق.")
+        if info.get("video_streams", 1) > 1:
+            raise ValueError("يحتوي المصدر أكثر من مسار فيديو. أوقف التركيب حتى لا يُسقط المحرك مساراً إضافياً.")
+        if info.get("hdr", False):
+            raise ValueError("هذا المصدر HDR أو 10-bit. أوقف التركيب لحماية معلومات الألوان؛ يلزم مسار معالجة متخصص.")
         if info.get("audio_streams", 0) > 1 or info.get("subtitle_streams", 0) or info.get("other_streams", 0):
-            raise ValueError("هذا المصدر يحتوي مسارات إضافية. أوقف التركيب حتى لا تُفقد مسارات صوتية أو ترجمة.")
+            raise ValueError("هذا المصدر يحتوي مسارات صوتية متعددة أو ترجمة أو بيانات إضافية. أوقف التركيب حتى لا تُفقد.")
         segments = []
         for index in range(1, 13):
             kind = request.form.get(f"type_{index}", "").strip()
