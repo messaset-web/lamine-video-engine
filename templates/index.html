@@ -43,7 +43,8 @@ button:active{transform:scale(.99)}
 {% with messages = get_flashed_messages() %}{% for m in messages %}<div class="msg">{{m}}</div>{% endfor %}{% endwith %}
 <form action="/process" method="post" enctype="multipart/form-data">
 <div class="section">01 / ملف المصدر</div>
-<div class="drop"><strong>اختر فيديو من جهازك</strong><input type="file" name="video" accept=".mp4,.mov,.mkv,.webm,.avi,.m4v,video/*" required><div class="note">الحد الأقصى للملف: 200 ميغابايت.</div></div>
+<div class="drop"><strong>اختر فيديو من جهازك</strong><input id="video-file" type="file" name="video" accept=".mp4,.mov,.mkv,.webm,.avi,.m4v,video/*" required><div class="note">الحد الأقصى للملف: 200 ميغابايت.</div></div>
+<div id="analysis" class="feature" role="status" aria-live="polite" style="display:none;margin-top:14px"></div>
 <div class="section" style="margin-top:22px">02 / أسلوب المعالجة</div>
 <div class="profiles">
 <label class="profile"><input type="radio" name="profile" value="auto" checked><span>ذكي تلقائي</span></label>
@@ -51,7 +52,7 @@ button:active{transform:scale(.99)}
 <label class="profile"><input type="radio" name="profile" value="quality"><span>جودة عالية</span></label>
 <label class="profile"><input type="radio" name="profile" value="compact"><span>حجم أصغر</span></label>
 </div>
-<button type="submit">تحليل ومعالجة الفيديو</button>
+<button type="submit">معالجة الفيديو وتنزيل النسخة</button>
 </form>
 <div class="features">
 <div class="feature"><b>تحليل تقني</b>قراءة الدقة والترميز والمدة قبل المعالجة.</div>
@@ -61,5 +62,51 @@ button:active{transform:scale(.99)}
 </div>
 <p class="note">حقوق النشر مستقلة عن بنية الملف. لا تضمن إعادة الترميز تفادي Content ID أو تغيير تصنيف YouTube للمحتوى المعاد استخدامه. استخدم فيديو تملكه أو لديك ترخيص واضح لاستخدامه.</p>
 </main>
+
+<script>
+(() => {
+  const picker = document.getElementById("video-file");
+  const panel = document.getElementById("analysis");
+  if (!picker || !panel) return;
+  picker.addEventListener("change", async () => {
+    const file = picker.files && picker.files[0];
+    if (!file) { panel.style.display = "none"; return; }
+    panel.style.display = "block";
+    panel.textContent = "جارٍ تحليل الملف قبل المعالجة…";
+    if (file.size > 200 * 1024 * 1024) {
+      panel.textContent = "حجم الملف يتجاوز الحد المسموح (200 ميغابايت).";
+      return;
+    }
+    const data = new FormData();
+    data.append("video", file);
+    try {
+      const response = await fetch("/analyze", { method: "POST", body: data });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "تعذر تحليل الملف.");
+      const a = result.analysis;
+      const rows = [
+        ["المدة", a.duration + " ثانية"],
+        ["الحجم", a.size_mb + " MB"],
+        ["الدقة", a.width + " × " + a.height],
+        ["ترميز الفيديو", a.video_codec],
+        ["ترميز الصوت", a.audio_codec],
+        ["معدل الإطارات", a.fps]
+      ];
+      panel.replaceChildren();
+      const heading = document.createElement("b");
+      heading.textContent = "اكتمل التحليل التقني";
+      panel.appendChild(heading);
+      const details = document.createElement("div");
+      details.style.marginTop = "8px";
+      details.style.lineHeight = "1.9";
+      details.textContent = rows.map(([k,v]) => k + ": " + v).join("  ·  ");
+      panel.appendChild(details);
+    } catch (error) {
+      panel.textContent = error.message || "تعذر تحليل الملف.";
+    }
+  });
+})();
+</script>
+
 </body>
 </html>
