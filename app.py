@@ -8,7 +8,7 @@ import tempfile
 import uuid
 from pathlib import Path
 
-from flask import Flask, flash, redirect, render_template, request, send_file, url_for
+from flask import Flask, flash, jsonify, redirect, render_template, request, send_file, url_for
 from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
@@ -72,6 +72,32 @@ def health():
 @app.get("/")
 def index():
     return render_template("index.html", profiles=PROFILES)
+
+
+@app.post("/analyze")
+def analyze():
+    upload = request.files.get("video")
+    if not upload or not upload.filename:
+        return jsonify({"error": "اختر ملف فيديو أولاً."}), 400
+    suffix = Path(secure_filename(upload.filename)).suffix.lower()
+    if suffix not in ALLOWED:
+        return jsonify({"error": "صيغة الملف غير مدعومة."}), 415
+
+    workdir = Path(tempfile.mkdtemp(prefix="lamine-analyze-"))
+    source = workdir / f"source{suffix}"
+    try:
+        upload.save(source)
+        if source.stat().st_size == 0:
+            return jsonify({"error": "الملف فارغ."}), 400
+        info = run_probe(source)
+        return jsonify({"status": "ok", "analysis": info})
+    except subprocess.TimeoutExpired:
+        return jsonify({"error": "تعذر تحليل الملف ضمن الوقت المحدد."}), 422
+    except Exception:
+        app.logger.exception("Video preflight analysis failed")
+        return jsonify({"error": "تعذر قراءة بيانات الفيديو. تحقق من سلامة الملف."}), 422
+    finally:
+        shutil.rmtree(workdir, ignore_errors=True)
 
 
 @app.post("/process")
