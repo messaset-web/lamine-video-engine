@@ -405,36 +405,16 @@ class EditorialRenderRouteTests(unittest.TestCase):
             [("title_card", 0.0, 5.0), ("voiceover", 1.0, 4.0)],
         )
 
-class TimelinePreviewMarkupTests(unittest.TestCase):
-    def test_editor_has_local_video_preview_and_timed_overlay(self):
+class CleanCopyWorkflowMarkupTests(unittest.TestCase):
+    def test_home_page_has_minimal_mobile_friendly_upload(self):
         html = (Path(__file__).resolve().parents[1] / "templates" / "index.html").read_text(encoding="utf-8")
-        self.assertIn('id="source-preview"', html)
-        self.assertIn('id="preview-overlay"', html)
-        self.assertIn('sourceInput.addEventListener(\'change\'', html)
-        self.assertIn("video.addEventListener('timeupdate',updateOverlay)", html)
-        self.assertIn("video.currentTime=x.start", html)
-        self.assertIn("URL.revokeObjectURL", html)
-
-
-    def test_editor_has_mobile_touch_and_accessibility_styles(self):
-        html = (Path(__file__).resolve().parents[1] / "templates" / "index.html").read_text(encoding="utf-8")
-        self.assertIn("@media(max-width:520px)", html)
-        self.assertIn("min-height:48px;touch-action:manipulation", html)
-        self.assertIn(":focus-visible", html)
-        self.assertIn("prefers-reduced-motion:reduce", html)
-        self.assertIn(".preview-stage video{max-height:48vh}", html)
-
-
-    def test_editor_syncs_voiceover_audio_to_video_timeline(self):
-        html = (Path(__file__).resolve().parents[1] / "templates" / "index.html").read_text(encoding="utf-8")
-        self.assertIn("function syncVoicePreview(seg)", html)
-        self.assertIn("video.currentTime-seg.start", html)
-        self.assertIn("voicePreview.play()", html)
-        self.assertIn("voicePreview.readyState<1||!Number.isFinite(voicePreview.duration)", html)
-        self.assertIn("voicePreview.addEventListener('loadedmetadata',()=>syncVoicePreview(activeSegment()))", html)
-        self.assertIn("video.addEventListener('pause',()=>voicePreview.pause())", html)
-        self.assertIn("URL.revokeObjectURL(voiceUrl)", html)
-
+        self.assertIn('id="video-file"', html)
+        self.assertIn('id="status"', html)
+        self.assertIn("@media", html)
+        self.assertIn("width:min(100%,520px)", html)
+        self.assertIn("form.submit()", html)
+        self.assertNotIn('id="source-preview"', html)
+        self.assertNotIn("syncVoicePreview", html)
 
 
 if __name__ == "__main__":
