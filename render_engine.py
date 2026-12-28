@@ -4,6 +4,8 @@ import subprocess
 from pathlib import Path
 
 
+MAX_IMAGE_PIXELS = 8_294_400  # Match the free instance 4K UHD pixel budget.
+
 TEXT_TYPES = {"title_card", "chapter", "explanation"}
 ASSET_TYPES = {"image", "voiceover"}
 
@@ -72,7 +74,7 @@ def _validate_asset(path, expected_type, title):
                     raise ValueError(f"Invalid image dimensions: {title}") from exc
                 if width <= 0 or height <= 0:
                     raise ValueError(f"Invalid media asset for segment: {title}")
-                if width > 12000 or height > 12000 or width * height > 50000000:
+                if width > 12000 or height > 12000 or width * height > MAX_IMAGE_PIXELS:
                     raise ValueError(f"Image dimensions exceed the safe processing limit: {title}")
 
     # ffprobe can identify a stream even when its media payload is damaged.
