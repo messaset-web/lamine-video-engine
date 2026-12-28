@@ -39,7 +39,7 @@ class TimelineRouteTests(unittest.TestCase):
 
     @patch("app.run_probe")
     def test_timeline_route_rejects_out_of_range_segment(self, probe):
-        probe.return_value = {"duration": 10.0}
+        probe.return_value = {"duration": 10.0, "width": 640, "height": 360}
         response = self.client.post(
             "/timeline",
             data={
