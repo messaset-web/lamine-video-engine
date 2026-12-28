@@ -11,6 +11,18 @@ class EditorialRenderRouteTests(unittest.TestCase):
         engine.app.config.update(TESTING=True)
         self.client = engine.app.test_client()
 
+    def test_oversized_upload_returns_a_friendly_redirect(self):
+        previous_limit = engine.app.config["MAX_CONTENT_LENGTH"]
+        self.addCleanup(engine.app.config.__setitem__, "MAX_CONTENT_LENGTH", previous_limit)
+        engine.app.config["MAX_CONTENT_LENGTH"] = 512
+        response = self.client.post(
+            "/process",
+            data={"video": (io.BytesIO(b"x" * 2048), "large.mp4")},
+            content_type="multipart/form-data",
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(response.headers["Location"].endswith("/"))
+
     @patch("app.render_editorial_timeline")
     @patch("app.run_probe")
     def test_render_route_returns_mp4(self, probe, render):
