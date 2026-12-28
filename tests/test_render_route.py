@@ -51,7 +51,7 @@ class EditorialRenderRouteTests(unittest.TestCase):
     @patch("app.render_editorial_timeline")
     @patch("app.run_probe")
     def test_render_route_passes_uploaded_image_asset(self, probe, render):
-        probe.return_value = {"duration": 12.0}
+        probe.side_effect = [{"duration": 12.0, "width": 640, "height": 360, "audio_streams": 0, "subtitle_streams": 0, "other_streams": 0}, {"duration": 12.0, "width": 640, "height": 360, "audio_streams": 0}]
         def create_output(source, output, segments):
             self.assertTrue(Path(segments[0]["asset_path"]).is_file())
             self.assertEqual(segments[0]["type"], "image")
