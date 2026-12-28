@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+import secrets
 import shutil
 import subprocess
 import tempfile
@@ -11,8 +12,8 @@ from flask import Flask, flash, redirect, render_template, request, send_file, u
 from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
-app.secret_key = os.environ.get("SECRET_KEY", "lamine-video-engine-change-this")
-app.config["MAX_CONTENT_LENGTH"] = 500 * 1024 * 1024
+app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
+app.config["MAX_CONTENT_LENGTH"] = 200 * 1024 * 1024
 app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
 logging.basicConfig(level=logging.INFO)
 
@@ -35,8 +36,10 @@ def run_probe(path):
     data = json.loads(result.stdout or "{}")
     fmt = data.get("format", {})
     streams = data.get("streams", [])
-    video = next((s for s in streams if s.get("codec_type") == "video"), {})
+    video = next((s for s in streams if s.get("codec_type") == "video"), None)
     audio = next((s for s in streams if s.get("codec_type") == "audio"), {})
+    if not video:
+        raise ValueError("No video stream found")
     return {
         "duration": round(float(fmt.get("duration") or 0), 1),
         "size_mb": round(int(fmt.get("size") or path.stat().st_size) / 1048576, 2),
@@ -59,6 +62,11 @@ def choose_auto_profile(info):
     if height >= 720:
         return {"crf": "21", "preset": "medium", "label": "ذكي تلقائي · 720p"}
     return {"crf": "22", "preset": "fast", "label": "ذكي تلقائي · دقة منخفضة"}
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}, 200
 
 
 @app.get("/")
@@ -130,7 +138,7 @@ def process():
 
 @app.errorhandler(413)
 def too_large(_error):
-    flash("حجم الملف يتجاوز الحد المسموح (500 ميغابايت).")
+    flash("حجم الملف يتجاوز الحد المسموح (200 ميغابايت).")
     return redirect(url_for("index"))
 
 
