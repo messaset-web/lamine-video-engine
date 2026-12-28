@@ -161,7 +161,7 @@ def render_editorial_timeline(source, output, segments, *, timeout=900):
         label = f"voice{offset}"
         filters.append(
             f"[{input_index}:a]atrim=duration={duration:.3f},asetpts=PTS-STARTPTS,"
-            f"aformat=sample_rates=48000:channel_layouts=stereo,"
+            f"aformat=sample_rates=48000,"
             f"adelay={delay}|{delay},volume=1.0[{label}]"
         )
         audio_labels.append(f"[{label}]")
@@ -205,7 +205,12 @@ def render_editorial_timeline(source, output, segments, *, timeout=900):
     elif len(audio_labels) == 1:
         filters.append(f"{audio_labels[0]}anull[aout]")
     elif audio_labels:
-        filters.append("".join(audio_labels) +
+        for offset, label in enumerate(audio_labels):
+            filters.append(
+                f"{label}aformat=sample_rates=48000:channel_layouts=stereo[voice_mix{offset}]"
+            )
+        mix_labels = "".join(f"[voice_mix{offset}]" for offset in range(len(audio_labels)))
+        filters.append(mix_labels +
                        f"amix=inputs={len(audio_labels)}:duration=longest:dropout_transition=0:normalize=0,alimiter=limit=0.95:level=disabled[aout]")
     elif has_source_audio:
         filters.append("[0:a]aresample=48000[aout]")
