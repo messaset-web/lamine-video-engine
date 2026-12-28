@@ -43,7 +43,7 @@ def run_probe(path):
         raise ValueError("No video stream found")
     transfer = (video.get("color_transfer") or "").lower()
     pixel_format = (video.get("pix_fmt") or "").lower()
-    hdr = transfer in {"smpte2084", "arib-std-b67"} or "10" in pixel_format or "12" in pixel_format
+    hdr = transfer in {"smpte2084", "arib-std-b67"} or pixel_format.endswith(("10le", "10be", "12le", "12be"))
     return {
         "duration": round(float(fmt.get("duration") or 0), 2),
         "size_mb": round(int(fmt.get("size") or path.stat().st_size) / 1048576, 2),
