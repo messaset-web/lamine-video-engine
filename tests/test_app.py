@@ -18,6 +18,21 @@ class VideoEngineTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("محرك هندسة الفيديو".encode(), response.data)
 
+    def test_analyze_endpoint_returns_429_when_media_slot_is_busy(self):
+        import io
+        engine._RENDER_LOCK.acquire()
+        try:
+            response = self.client.post(
+                "/analyze",
+                data={"video": (io.BytesIO(b"video-data"), "sample.mp4")},
+                content_type="multipart/form-data",
+            )
+        finally:
+            engine._RENDER_LOCK.release()
+        self.assertEqual(response.status_code, 429)
+        self.assertIn("error", response.get_json())
+        self.assertIn("قيد التنفيذ", response.get_json()["error"])
+
     def test_analyze_endpoint_returns_preflight_metadata(self):
         import io
         from unittest.mock import patch
