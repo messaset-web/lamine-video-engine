@@ -285,6 +285,21 @@ class EditorialRenderIntegrationTests(unittest.TestCase):
             self.assertGreater(rms(0.85, 1.05), 1500)
 
 
+    def test_stops_if_source_audio_probe_fails_instead_of_dropping_audio(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            probe_error = subprocess.CalledProcessError(
+                1, ["ffprobe"], output="", stderr="probe failed"
+            )
+            with patch("render_engine.subprocess.run", side_effect=probe_error) as mocked:
+                with self.assertRaisesRegex(ValueError, "Could not verify the source audio stream"):
+                    render_editorial_timeline(root / "source.mp4", root / "out.mp4", [{
+                        "start_seconds": 0, "end_seconds": 1,
+                        "type": "title_card", "title": "Audio preservation guard",
+                    }])
+                mocked.assert_called_once()
+
+
     def test_preserves_source_audio_while_mixing_voiceover(self):
         import array
         import math
