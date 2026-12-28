@@ -46,10 +46,11 @@ class SourceInspectionRouteTests(unittest.TestCase):
                 "contribution": "too short",
             },
             content_type="multipart/form-data",
-            follow_redirects=True,
         )
-        self.assertEqual(response.status_code, 200)
-        self.assertIn("Describe the original editorial contribution".encode(), response.data)
+        self.assertEqual(response.status_code, 302)
+        with self.client.session_transaction() as session:
+            messages = [message for _category, message in session.get("_flashes", [])]
+        self.assertTrue(any("contribution" in message.lower() for message in messages))
 
 
 if __name__ == "__main__":
