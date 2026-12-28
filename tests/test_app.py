@@ -151,8 +151,6 @@ class VideoEngineTests(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 400)
 
-if __name__ == "__main__":
-    unittest.main()
 
 class PreflightAnalysisMarkupTests(unittest.TestCase):
     def test_main_upload_form_displays_preflight_analysis(self):
@@ -167,3 +165,5 @@ class PreflightAnalysisMarkupTests(unittest.TestCase):
         self.assertIn("مسارات الصوت", html)
         self.assertIn("file.size>200*1024*1024", html)
 
+if __name__ == "__main__":
+    unittest.main()
