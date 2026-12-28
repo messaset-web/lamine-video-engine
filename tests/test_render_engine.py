@@ -209,7 +209,7 @@ class EditorialRenderIntegrationTests(unittest.TestCase):
             image = root / "large.png"
             image.write_bytes(b"placeholder")
             probe_result = subprocess.CompletedProcess(
-                args=["ffprobe"], returncode=0, stdout="video,5000,2000\\n", stderr=""
+                args=["ffprobe"], returncode=0, stdout="video,5000,2000\n", stderr=""
             )
             with patch("render_engine.subprocess.run", return_value=probe_result) as mocked:
                 with self.assertRaisesRegex(ValueError, "dimensions exceed"):
