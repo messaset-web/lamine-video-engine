@@ -174,5 +174,14 @@ class TimelinePreviewMarkupTests(unittest.TestCase):
         self.assertIn("URL.revokeObjectURL", html)
 
 
+    def test_editor_syncs_voiceover_audio_to_video_timeline(self):
+        html = (Path(__file__).resolve().parents[1] / "templates" / "index.html").read_text(encoding="utf-8")
+        self.assertIn("function syncVoicePreview(seg)", html)
+        self.assertIn("video.currentTime-seg.start", html)
+        self.assertIn("voicePreview.play()", html)
+        self.assertIn("video.addEventListener('pause',()=>voicePreview.pause())", html)
+        self.assertIn("URL.revokeObjectURL(voiceUrl)", html)
+
+
 if __name__ == "__main__":
     unittest.main()
