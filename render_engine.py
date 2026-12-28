@@ -121,6 +121,7 @@ def render_editorial_timeline(source, output, segments, *, timeout=900):
         _validate_asset(item["asset_path"], "audio", item["title"])
 
     command = ["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
+               "-filter_threads", "1", "-filter_complex_threads", "1",
                "-i", str(source)]
     image_inputs, audio_inputs = [], []
     for item in image_segments:
@@ -219,7 +220,7 @@ def render_editorial_timeline(source, output, segments, *, timeout=900):
     if audio_labels or has_source_audio:
         command += ["-map", "[aout]"]
     command += ["-map_metadata", "0", "-map_chapters", "0",
-                "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
+                "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-threads", "1",
                 "-pix_fmt", "yuv420p", "-fps_mode", "passthrough",
                 "-c:a", "aac", "-b:a", "192k",
                 "-movflags", "+faststart", str(output)]
