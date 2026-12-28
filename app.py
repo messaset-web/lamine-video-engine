@@ -31,6 +31,13 @@ def security_headers(response):
     response.headers.setdefault("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
     return response
 
+
+@app.errorhandler(413)
+def upload_too_large(_error):
+    flash("حجم الرفع يتجاوز الحد المسموح به (200 ميغابايت). قلّص حجم الملف ثم أعد المحاولة.")
+    return redirect(url_for("index"))
+
+
 ALLOWED = {".mp4", ".mov", ".mkv", ".webm", ".avi", ".m4v"}
 PROFILES = {
     "auto": {"label": "ذكي تلقائي"},
