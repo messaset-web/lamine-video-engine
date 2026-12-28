@@ -180,12 +180,12 @@ def render_editorial_timeline(source, output, segments, *, timeout=900):
     if audio_labels and has_source_audio:
         filters.append("[0:a]aresample=48000,aformat=channel_layouts=stereo,asetpts=PTS-STARTPTS[baseaudio]")
         filters.append("[baseaudio]" + "".join(audio_labels) +
-                       f"amix=inputs={len(audio_labels)+1}:duration=first:dropout_transition=0[aout]")
+                       f"amix=inputs={len(audio_labels)+1}:duration=first:dropout_transition=0:normalize=0,alimiter=limit=0.95:level=disabled[aout]")
     elif len(audio_labels) == 1:
         filters.append(f"{audio_labels[0]}anull[aout]")
     elif audio_labels:
         filters.append("".join(audio_labels) +
-                       f"amix=inputs={len(audio_labels)}:duration=longest:dropout_transition=0[aout]")
+                       f"amix=inputs={len(audio_labels)}:duration=longest:dropout_transition=0:normalize=0,alimiter=limit=0.95:level=disabled[aout]")
     elif has_source_audio:
         filters.append("[0:a]aresample=48000[aout]")
 
