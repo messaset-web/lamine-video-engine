@@ -53,6 +53,29 @@ button:active{transform:scale(.99)}
 </div>
 <button type="submit">تحليل ومعالجة الفيديو</button>
 </form>
+<div class="rule"></div>
+<section aria-labelledby="originality-title">
+<div class="section" id="originality-title">03 / استوديو الأصالة والتوثيق</div>
+<p class="lead">أنشئ تقريراً تقنياً يوثّق خصائص الملف وبصمته الرقمية، مع تسجيل طبيعة مساهمتك التحريرية. التقرير لا يثبت الملكية ولا يضمن نتيجة مراجعة يوتيوب.</p>
+<form action="/inspect" method="post" enctype="multipart/form-data">
+<div class="drop" style="margin-top:14px">
+<strong>اختر الملف نفسه لإعداد تقرير المصدر</strong>
+<input type="file" name="video" accept=".mp4,.mov,.mkv,.webm,.avi,.m4v,video/*" required>
+</div>
+<label class="section" for="rights_status" style="display:block;margin-top:18px">صفة استخدام المادة</label>
+<select id="rights_status" name="rights_status" required style="width:100%;padding:13px;border-radius:11px;background:#132832;color:#fff;border:1px solid var(--line)">
+<option value="">اختر التصريح</option>
+<option value="owned">أنا صاحب المادة الأصلية</option>
+<option value="licensed">أملك ترخيصاً</option>
+<option value="permission">لدي إذن بالاستخدام</option>
+<option value="public_domain">أعتقد أنها ضمن الملكية العامة</option>
+<option value="other">أساس استخدام آخر</option>
+</select>
+<label class="section" for="contribution" style="display:block;margin-top:18px">ما الإضافة التحريرية الأصلية التي صنعتها؟</label>
+<textarea id="contribution" name="contribution" minlength="20" required placeholder="اكتب وصفاً حقيقياً لتحليلك أو تعليقك أو بحثك أو الإضافة الإبداعية..." style="width:100%;min-height:110px;padding:13px;border-radius:11px;background:#132832;color:#fff;border:1px solid var(--line);font:inherit;line-height:1.8"></textarea>
+<button type="submit" style="margin-top:14px">فحص المصدر وإنشاء تقرير الأصالة</button>
+</form>
+</section>
 <div class="features">
 <div class="feature"><b>تحليل المصدر</b>قراءة الدقة والمدة والترميز وخصائص الألوان.</div>
 <div class="feature"><b>ترميز متكيف</b>اختيار إعدادات الجودة بحسب دقة المصدر.</div>
