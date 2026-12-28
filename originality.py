@@ -16,6 +16,14 @@ def build_provenance_manifest(source_info, *, rights_status, contribution, added
         raise ValueError("Describe the original editorial contribution (at least 20 characters)")
     if not isinstance(source_info, dict):
         raise ValueError("Source inspection data must be an object")
+    if added_assets is None:
+        normalized_assets = []
+    elif not isinstance(added_assets, list) or any(
+        not isinstance(asset, dict) for asset in added_assets
+    ):
+        raise ValueError("Added assets must be a list of asset description objects")
+    else:
+        normalized_assets = [dict(asset) for asset in added_assets]
 
     return {
         "schema_version": "1.0",
@@ -27,7 +35,7 @@ def build_provenance_manifest(source_info, *, rights_status, contribution, added
             "verified_by_engine": False,
         },
         "creator_contribution": contribution.strip(),
-        "added_assets": list(added_assets or []),
+        "added_assets": normalized_assets,
         "integrity_note": (
             "This report documents declared production steps only. "
             "It does not establish ownership, licensing, originality under any platform policy, "
