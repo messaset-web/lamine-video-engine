@@ -311,6 +311,7 @@ class EditorialRenderIntegrationTests(unittest.TestCase):
             voice = root / "voice.wav"
             output = root / "mixed.mp4"
             decoded = root / "decoded.pcm"
+            source_decoded = root / "source-decoded.pcm"
             subprocess.run([
                 "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
                 "-f", "lavfi", "-i", "color=c=black:s=320x180:d=2:r=24",
