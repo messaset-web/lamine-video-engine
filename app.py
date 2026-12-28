@@ -68,9 +68,9 @@ def upload_too_large(_error):
 ALLOWED = {".mp4", ".mov", ".mkv", ".webm", ".avi", ".m4v"}
 PROFILES = {
     "auto": {"label": "ذكي تلقائي"},
-    "balanced": {"crf": "19", "preset": "medium", "label": "متوازن دقيق"},
-    "quality": {"crf": "16", "preset": "medium", "label": "أعلى جودة"},
-    "compact": {"crf": "23", "preset": "medium", "label": "حجم أصغر"},
+    "balanced": {"crf": "19", "preset": "veryfast", "label": "متوازن دقيق"},
+    "quality": {"crf": "16", "preset": "veryfast", "label": "أعلى جودة"},
+    "compact": {"crf": "23", "preset": "veryfast", "label": "حجم أصغر"},
 }
 
 
@@ -126,10 +126,10 @@ def choose_auto_profile(info):
     # Keep source dimensions and frame cadence; select quality level by source size.
     pixels = info.get("width", 0) * info.get("height", 0)
     if pixels >= 3840 * 2160:
-        return {"crf": "17", "preset": "medium", "label": "ذكي تلقائي · 4K"}
+        return {"crf": "17", "preset": "veryfast", "label": "ذكي تلقائي · 4K"}
     if pixels >= 1920 * 1080:
-        return {"crf": "18", "preset": "medium", "label": "ذكي تلقائي · HD"}
-    return {"crf": "19", "preset": "medium", "label": "ذكي تلقائي"}
+        return {"crf": "18", "preset": "veryfast", "label": "ذكي تلقائي · HD"}
+    return {"crf": "19", "preset": "veryfast", "label": "ذكي تلقائي"}
 
 
 @app.get("/health")
