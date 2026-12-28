@@ -195,5 +195,58 @@ class EditorialRenderIntegrationTests(unittest.TestCase):
             self.assertGreater(rms(0.85, 1.05), 1500)
 
 
+    def test_preserves_source_audio_while_mixing_voiceover(self):
+        import array
+        import math
+        import sys
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "source-with-audio.mp4"
+            voice = root / "voice.wav"
+            output = root / "mixed.mp4"
+            decoded = root / "decoded.pcm"
+            subprocess.run([
+                "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+                "-f", "lavfi", "-i", "color=c=black:s=320x180:d=2:r=24",
+                "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000:duration=2",
+                "-shortest", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                "-c:a", "aac", str(source),
+            ], check=True, capture_output=True, text=True)
+            subprocess.run([
+                "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+                "-f", "lavfi", "-i", "sine=frequency=880:sample_rate=48000:duration=0.6",
+                "-c:a", "pcm_s16le", str(voice),
+            ], check=True, capture_output=True, text=True)
+            render_editorial_timeline(source, output, [{
+                "start_seconds": 0.6, "end_seconds": 1.2, "type": "voiceover",
+                "title": "Added narration", "asset_path": str(voice),
+            }])
+            subprocess.run([
+                "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+                "-i", str(output), "-vn", "-ac", "1", "-ar", "48000",
+                "-f", "s16le", str(decoded),
+            ], check=True, capture_output=True, text=True)
+            samples = array.array("h")
+            with decoded.open("rb") as handle:
+                samples.frombytes(handle.read())
+            if sys.byteorder != "little":
+                samples.byteswap()
+
+            def tone_amplitude(start, end, frequency):
+                chunk = samples[int(start * 48000):int(end * 48000)]
+                self.assertGreater(len(chunk), 1000)
+                real = sum(value * math.cos(2 * math.pi * frequency * i / 48000)
+                           for i, value in enumerate(chunk))
+                imag = sum(value * math.sin(2 * math.pi * frequency * i / 48000)
+                           for i, value in enumerate(chunk))
+                return 2 * math.hypot(real, imag) / len(chunk)
+
+            # The original 440 Hz soundtrack must remain audible before and during narration.
+            self.assertGreater(tone_amplitude(0.15, 0.45, 440), 2500)
+            self.assertGreater(tone_amplitude(0.75, 1.05, 440), 1800)
+            # The added 880 Hz voiceover must also be present in its scheduled interval.
+            self.assertGreater(tone_amplitude(0.75, 1.05, 880), 1800)
+
+
 if __name__ == "__main__":
     unittest.main()
