@@ -17,6 +17,15 @@ app.config["MAX_CONTENT_LENGTH"] = 200 * 1024 * 1024
 app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
 logging.basicConfig(level=logging.INFO)
 
+@app.after_request
+def security_headers(response):
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    response.headers.setdefault("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
+    return response
+
 ALLOWED = {".mp4", ".mov", ".mkv", ".webm", ".avi", ".m4v"}
 PROFILES = {
     "auto": {"label": "ذكي تلقائي"},
@@ -39,6 +48,9 @@ def run_probe(path):
     streams = data.get("streams", [])
     video = next((s for s in streams if s.get("codec_type") == "video"), None)
     audios = [s for s in streams if s.get("codec_type") == "audio"]
+    subtitles = [s for s in streams if s.get("codec_type") == "subtitle"]
+    other_streams = [s for s in streams if s.get("codec_type") in {"data", "attachment"}]
+    videos = [s for s in streams if s.get("codec_type") == "video"]
     if not video:
         raise ValueError("No video stream found")
     transfer = (video.get("color_transfer") or "").lower()
@@ -51,6 +63,9 @@ def run_probe(path):
         "video_codec": video.get("codec_name", "غير معروف"),
         "audio_codec": audios[0].get("codec_name", "لا يوجد") if audios else "لا يوجد",
         "audio_streams": len(audios),
+        "video_streams": len(videos),
+        "subtitle_streams": len(subtitles),
+        "other_streams": len(other_streams),
         "width": int(video.get("width") or 0),
         "height": int(video.get("height") or 0),
         "fps": video.get("avg_frame_rate", "غير معروف"),
@@ -103,6 +118,9 @@ def process():
         if source.stat().st_size == 0:
             raise ValueError("empty upload")
         original = run_probe(source)
+        if original["video_streams"] != 1 or original["subtitle_streams"] or original["other_streams"]:
+            flash("يحتوي الملف على مسارات إضافية أو ترجمات. أوقف المحرك التحويل حتى لا يفقد جزءاً من المحتوى.")
+            return redirect(url_for("index"))
 
         # Refuse conversions that would silently downgrade HDR/10-bit source material.
         if original["hdr"]:
@@ -111,9 +129,9 @@ def process():
 
         profile = choose_auto_profile(original) if profile_key == "auto" else PROFILES[profile_key]
         command = [
-            "ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(source),
+            "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", str(source),
             "-map", "0:v:0", "-map", "0:a?",
-            "-c:v", "libx264", "-preset", profile["preset"], "-crf", profile["crf"],
+            "-c:v", "libx264", "-preset", profile["preset"], "-crf", profile["crf"], "-threads", "2",
             "-pix_fmt", "yuv420p", "-fps_mode", "passthrough",
             "-c:a", "aac", "-b:a", "256k",
             "-map_metadata", "0", "-map_chapters", "0",
@@ -136,7 +154,6 @@ def process():
             output, as_attachment=True, download_name="lamine_processed_video.mp4",
             mimetype="video/mp4"
         )
-        response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Lamine-Engine"] = "faithful-encoding-v2"
         response.call_on_close(lambda: shutil.rmtree(workdir, ignore_errors=True))
         app.logger.info(
