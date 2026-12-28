@@ -1,5 +1,6 @@
 import io
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 import app as engine
@@ -47,6 +48,30 @@ class EditorialRenderRouteTests(unittest.TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response.status_code, 302)
         self.assertTrue(response.headers["Location"].endswith("/"))
+
+    @patch("app.render_editorial_timeline")
+    @patch("app.run_probe")
+    def test_render_route_passes_uploaded_image_asset(self, probe, render):
+        probe.return_value = {"duration": 12.0}
+        def create_output(source, output, segments):
+            self.assertTrue(Path(segments[0]["asset_path"]).is_file())
+            self.assertEqual(segments[0]["type"], "image")
+            output.write_bytes(b"mock-mp4-with-image")
+            return output
+        render.side_effect = create_output
+        response = self.client.post(
+            "/render",
+            data={
+                "video": (io.BytesIO(b"source-video"), "source.mp4"),
+                "start_1": "1", "end_1": "4", "type_1": "image",
+                "title_1": "Creator supplied image",
+                "asset_1": (io.BytesIO(b"fake-png-bytes"), "overlay.png"),
+            },
+            content_type="multipart/form-data",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.mimetype, "video/mp4")
+        render.assert_called_once()
 
 
 if __name__ == "__main__":
