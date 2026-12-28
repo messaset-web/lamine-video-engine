@@ -19,8 +19,9 @@ h1{font-size:clamp(26px,6vw,39px);margin:22px 0 8px;letter-spacing:-1px}
 .drop{border:1px dashed #d8c58d80;border-radius:17px;padding:24px 18px;text-align:center;background:#ffffff06}
 .drop strong{display:block;margin-bottom:10px}
 input[type=file]{max-width:100%;color:#dce5e5}
-.profiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0 22px}
-.profile{border:1px solid #ffffff20;background:#ffffff08;border-radius:13px;padding:13px 8px;text-align:center;cursor:pointer;color:#e8e8df}
+.profiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:16px 0 22px}
+.profile{border:1px solid #ffffff20;background:#ffffff08;border-radius:13px;padding:14px 10px;text-align:center;cursor:pointer;color:#e8e8df}
+.profile:has(input:checked){border-color:#d8c58d;background:#d8c58d15}
 .profile input{accent-color:#d8c58d}
 .profile span{display:block;margin-top:7px;font-size:13px}
 button{width:100%;border:0;border-radius:13px;padding:16px;background:linear-gradient(110deg,#c8b477,#eee0b0);color:#14202a;font-weight:bold;font-size:16px;cursor:pointer}
@@ -30,14 +31,14 @@ button:active{transform:scale(.99)}
 .features{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:20px}
 .feature{padding:13px;border:1px solid #ffffff12;border-radius:12px;color:#c4d0ce;font-size:12px;line-height:1.7;background:#ffffff04}
 .feature b{display:block;color:#e9dfbd;font-size:13px;margin-bottom:3px}
-@media(max-width:480px){body{padding:12px}.profiles{grid-template-columns:1fr}.profile{text-align:right}.profile span{display:inline;margin-right:8px}.features{grid-template-columns:1fr 1fr}}
+@media(max-width:480px){body{padding:12px}.features{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
 <main>
 <div class="brand"><div class="mark">ل</div><div>LAMINE · VIDEO ENGINE<br><small>INTELLIGENT MEDIA PROCESSING</small></div></div>
 <h1>محرك هندسة الفيديو</h1>
-<p class="lead">تحليل الملف أولاً، ثم إعادة ترميزه وبناء نسخة MP4 محسّنة للتوافق والجودة والحجم، مع إبقاء المشاهد والمحتوى كما هي.</p>
+<p class="lead">حلّل الفيديو أولاً، ودع المحرك يختار إعدادات الترميز المناسبة تلقائياً، أو تحكم أنت في الجودة والحجم. تبقى المشاهد والمحتويات كما هي.</p>
 <div class="rule"></div>
 {% with messages = get_flashed_messages() %}{% for m in messages %}<div class="msg">{{m}}</div>{% endfor %}{% endwith %}
 <form action="/process" method="post" enctype="multipart/form-data">
@@ -45,16 +46,17 @@ button:active{transform:scale(.99)}
 <div class="drop"><strong>اختر فيديو من جهازك</strong><input type="file" name="video" accept=".mp4,.mov,.mkv,.webm,.avi,.m4v,video/*" required></div>
 <div class="section" style="margin-top:22px">02 / أسلوب المعالجة</div>
 <div class="profiles">
-<label class="profile"><input type="radio" name="profile" value="balanced" checked><span>متوازن</span></label>
+<label class="profile"><input type="radio" name="profile" value="auto" checked><span>ذكي تلقائي</span></label>
+<label class="profile"><input type="radio" name="profile" value="balanced"><span>متوازن</span></label>
 <label class="profile"><input type="radio" name="profile" value="quality"><span>جودة عالية</span></label>
 <label class="profile"><input type="radio" name="profile" value="compact"><span>حجم أصغر</span></label>
 </div>
 <button type="submit">تحليل ومعالجة الفيديو</button>
 </form>
 <div class="features">
-<div class="feature"><b>تحليل تقني</b>قراءة الترميز والدقة والمدة قبل المعالجة.</div>
-<div class="feature"><b>إعادة بناء الترميز</b>H.264 مع صوت AAC وحاوية MP4.</div>
-<div class="feature"><b>تحسين التوافق</b>تهيئة faststart للتشغيل عبر الإنترنت.</div>
+<div class="feature"><b>تحليل تقني</b>قراءة الدقة والترميز والمدة قبل المعالجة.</div>
+<div class="feature"><b>اختيار تلقائي</b>إعدادات تتكيف مع دقة الفيديو المصدر.</div>
+<div class="feature"><b>تحسين التوافق</b>H.264 وAAC وحاوية MP4 سريعة التشغيل.</div>
 <div class="feature"><b>تنظيف آمن</b>حذف الملفات المؤقتة بعد تجهيز التنزيل.</div>
 </div>
 <p class="note">حقوق النشر مستقلة عن بنية الملف. لا تضمن إعادة الترميز تفادي Content ID أو تغيير تصنيف YouTube للمحتوى المعاد استخدامه. استخدم فيديو تملكه أو لديك ترخيص واضح لاستخدامه.</p>
