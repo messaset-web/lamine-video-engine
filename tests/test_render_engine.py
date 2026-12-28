@@ -393,5 +393,87 @@ class EditorialRenderIntegrationTests(unittest.TestCase):
             self.assertEqual((video["width"], video["height"]), (320, 180))
 
 
+    def test_mixes_multiple_voiceovers_with_source_audio_without_extending_video(self):
+        import array
+        import math
+        import sys
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "source-with-audio.mp4"
+            voice_a = root / "voice-a.wav"
+            voice_b = root / "voice-b.wav"
+            output = root / "mixed.mp4"
+            decoded = root / "decoded.pcm"
+            source_decoded = root / "source-decoded.pcm"
+            subprocess.run([
+                "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+                "-f", "lavfi", "-i", "color=c=black:s=320x180:d=2:r=24",
+                "-f", "lavfi", "-i", "sine=frequency=330:sample_rate=48000:duration=2",
+                "-shortest", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                "-c:a", "aac", str(source),
+            ], check=True, capture_output=True, text=True)
+            for frequency, target in ((660, voice_a), (880, voice_b)):
+                subprocess.run([
+                    "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+                    "-f", "lavfi", "-i",
+                    f"sine=frequency={frequency}:sample_rate=48000:duration=0.5",
+                    "-c:a", "pcm_s16le", str(target),
+                ], check=True, capture_output=True, text=True)
+
+            render_editorial_timeline(source, output, [
+                {"start_seconds": 0.4, "end_seconds": 0.9, "type": "voiceover",
+                 "title": "First narration", "asset_path": str(voice_a)},
+                {"start_seconds": 1.1, "end_seconds": 1.6, "type": "voiceover",
+                 "title": "Second narration", "asset_path": str(voice_b)},
+            ])
+
+            probe = subprocess.run([
+                "ffprobe", "-v", "error", "-show_entries",
+                "stream=codec_type:format=duration", "-of", "json", str(output),
+            ], check=True, capture_output=True, text=True)
+            metadata = json.loads(probe.stdout)
+            self.assertEqual(sum(s["codec_type"] == "audio" for s in metadata["streams"]), 1)
+            self.assertLessEqual(float(metadata["format"]["duration"]), 2.05)
+
+            for media, destination in ((output, decoded), (source, source_decoded)):
+                subprocess.run([
+                    "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+                    "-i", str(media), "-vn", "-ac", "1", "-ar", "48000",
+                    "-f", "s16le", str(destination),
+                ], check=True, capture_output=True, text=True)
+
+            def read_samples(path):
+                data = array.array("h")
+                with path.open("rb") as handle:
+                    data.frombytes(handle.read())
+                if sys.byteorder != "little":
+                    data.byteswap()
+                return data
+
+            mixed_samples = read_samples(decoded)
+            original_samples = read_samples(source_decoded)
+
+            def tone_amplitude(data, start, end, frequency):
+                chunk = data[int(start * 48000):int(end * 48000)]
+                self.assertGreater(len(chunk), 1000)
+                real = sum(value * math.cos(2 * math.pi * frequency * i / 48000)
+                           for i, value in enumerate(chunk))
+                imag = sum(value * math.sin(2 * math.pi * frequency * i / 48000)
+                           for i, value in enumerate(chunk))
+                return 2 * math.hypot(real, imag) / len(chunk)
+
+            original_level = tone_amplitude(original_samples, 0.12, 0.32, 330)
+            self.assertGreater(original_level, 800)
+            # The source soundtrack remains audible both before and during each voiceover.
+            for start, end in ((0.12, 0.32), (0.52, 0.78), (1.22, 1.48)):
+                self.assertGreater(tone_amplitude(mixed_samples, start, end, 330),
+                                   original_level * 0.80)
+            # Each narration must be audible only in its own scheduled interval.
+            self.assertGreater(tone_amplitude(mixed_samples, 0.52, 0.78, 660), 500)
+            self.assertGreater(tone_amplitude(mixed_samples, 1.22, 1.48, 880), 500)
+            self.assertLess(tone_amplitude(mixed_samples, 1.22, 1.48, 660), 250)
+            self.assertLess(tone_amplitude(mixed_samples, 0.52, 0.78, 880), 250)
+
+
 if __name__ == "__main__":
     unittest.main()
