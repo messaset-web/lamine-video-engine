@@ -94,6 +94,38 @@ class EditorialRenderIntegrationTests(unittest.TestCase):
             self.assertTrue(any(s["codec_type"] == "audio" for s in data["streams"]))
             self.assertGreater(float(data["format"]["duration"]), 1.8)
 
+    def test_mixes_multiple_voiceovers_when_source_has_no_audio(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "silent-source.mp4"
+            voice_a = root / "voice-a.wav"
+            voice_b = root / "voice-b.wav"
+            output = root / "rendered.mp4"
+            subprocess.run([
+                "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+                "-f", "lavfi", "-i", "color=c=black:s=320x180:d=2:r=24",
+                "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p", str(source),
+            ], check=True, capture_output=True, text=True)
+            for frequency, target in ((440, voice_a), (880, voice_b)):
+                subprocess.run([
+                    "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+                    "-f", "lavfi", "-i", f"sine=frequency={frequency}:duration=0.6",
+                    str(target),
+                ], check=True, capture_output=True, text=True)
+            render_editorial_timeline(source, output, [
+                {"start_seconds": 0.2, "end_seconds": 0.8, "type": "voiceover",
+                 "title": "First narration", "asset_path": str(voice_a)},
+                {"start_seconds": 1.0, "end_seconds": 1.6, "type": "voiceover",
+                 "title": "Second narration", "asset_path": str(voice_b)},
+            ])
+            probe = subprocess.run([
+                "ffprobe", "-v", "error", "-show_entries",
+                "stream=codec_type:format=duration", "-of", "json", str(output),
+            ], check=True, capture_output=True, text=True)
+            data = json.loads(probe.stdout)
+            self.assertEqual(sum(s["codec_type"] == "audio" for s in data["streams"]), 1)
+            self.assertGreater(float(data["format"]["duration"]), 1.8)
+
     def test_rejects_missing_uploaded_image(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
