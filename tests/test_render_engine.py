@@ -252,6 +252,7 @@ class EditorialRenderIntegrationTests(unittest.TestCase):
             voice = root / "voice.wav"
             output = root / "rendered.mp4"
             decoded = root / "decoded.pcm"
+            source_decoded = root / "source-decoded.pcm"
             subprocess.run([
                 "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
                 "-f", "lavfi", "-i", "color=c=black:s=320x180:d=2:r=24",
@@ -331,14 +332,23 @@ class EditorialRenderIntegrationTests(unittest.TestCase):
                 "-i", str(output), "-vn", "-ac", "1", "-ar", "48000",
                 "-f", "s16le", str(decoded),
             ], check=True, capture_output=True, text=True)
+            subprocess.run([
+                "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+                "-i", str(source), "-vn", "-ac", "1", "-ar", "48000",
+                "-f", "s16le", str(source_decoded),
+            ], check=True, capture_output=True, text=True)
             samples = array.array("h")
             with decoded.open("rb") as handle:
                 samples.frombytes(handle.read())
+            source_samples = array.array("h")
+            with source_decoded.open("rb") as handle:
+                source_samples.frombytes(handle.read())
             if sys.byteorder != "little":
                 samples.byteswap()
+                source_samples.byteswap()
 
-            def tone_amplitude(start, end, frequency):
-                chunk = samples[int(start * 48000):int(end * 48000)]
+            def tone_amplitude(data, start, end, frequency):
+                chunk = data[int(start * 48000):int(end * 48000)]
                 self.assertGreater(len(chunk), 1000)
                 real = sum(value * math.cos(2 * math.pi * frequency * i / 48000)
                            for i, value in enumerate(chunk))
@@ -347,10 +357,10 @@ class EditorialRenderIntegrationTests(unittest.TestCase):
                 return 2 * math.hypot(real, imag) / len(chunk)
 
             # The original 440 Hz soundtrack must remain audible before and during narration.
-            self.assertGreater(tone_amplitude(0.15, 0.45, 440), 800)
-            self.assertGreater(tone_amplitude(0.75, 1.05, 440), 500)
+            source_level = tone_amplitude(source_samples, 0.15, 0.45, 440)\n            output_level = tone_amplitude(samples, 0.15, 0.45, 440)\n            self.assertGreater(source_level, 800)\n            self.assertGreater(output_level, source_level * 0.85)
+            self.assertGreater(tone_amplitude(samples, 0.75, 1.05, 440), 500)
             # The added 880 Hz voiceover must also be present in its scheduled interval.
-            self.assertGreater(tone_amplitude(0.75, 1.05, 880), 500)
+            self.assertGreater(tone_amplitude(samples, 0.75, 1.05, 880), 500)
 
 
     def test_preserves_source_frame_count_and_frame_rate(self):
