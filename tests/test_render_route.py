@@ -26,6 +26,27 @@ class EditorialRenderRouteTests(unittest.TestCase):
 
     @patch("app.render_editorial_timeline")
     @patch("app.run_probe")
+    def test_render_route_rejects_source_video_over_safe_pixel_limit(self, probe, render):
+        probe.return_value = {
+            "duration": 12.0, "width": 12000, "height": 12000,
+            "audio_streams": 0, "subtitle_streams": 0, "other_streams": 0,
+        }
+        response = self.client.post(
+            "/render",
+            data={
+                "video": (io.BytesIO(b"source-video"), "source.mp4"),
+                "start_1": "1", "end_1": "4", "type_1": "title_card",
+                "title_1": "Large source dimensions",
+            },
+            content_type="multipart/form-data",
+            follow_redirects=True,
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("أبعاد الفيديو تتجاوز حدود المعالجة الآمنة", response.get_data(as_text=True))
+        render.assert_not_called()
+
+    @patch("app.render_editorial_timeline")
+    @patch("app.run_probe")
     def test_render_route_returns_mp4(self, probe, render):
         probe.side_effect = [{"duration": 12.0, "width": 640, "height": 360, "audio_streams": 0, "subtitle_streams": 0, "other_streams": 0}, {"duration": 12.0, "width": 640, "height": 360, "audio_streams": 0}]
         def create_output(source, output, segments):
