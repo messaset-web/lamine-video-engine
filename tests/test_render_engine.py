@@ -162,7 +162,7 @@ class EditorialRenderIntegrationTests(unittest.TestCase):
             voice = root / "damaged.wav"
             voice.write_bytes(b"placeholder")
             probe_result = subprocess.CompletedProcess(
-                args=["ffprobe"], returncode=0, stdout="audio\\n", stderr=""
+                args=["ffprobe"], returncode=0, stdout="audio\n", stderr=""
             )
             decode_error = subprocess.CalledProcessError(
                 1, ["ffmpeg"], output="", stderr="audio decode failed"
