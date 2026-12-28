@@ -87,10 +87,9 @@ def build_timeline(source_info, segments):
             "asset_status": "creator_asset_required",
         })
 
-    cleaned.sort(key=lambda item: (item["start_seconds"], item["end_seconds"]))
-    for previous, current in zip(cleaned, cleaned[1:]):
-        if current["start_seconds"] < previous["end_seconds"]:
-            raise ValueError("Timeline segments overlap; adjust their start and end times")
+    # Timeline elements are independent layers: a title, image, and narration
+    # may intentionally occupy the same interval. Keep them in playback order.
+    cleaned.sort(key=lambda item: (item["start_seconds"], item["end_seconds"], item["order"]))
     return {
         "schema_version": "1.0",
         "created_at": datetime.now(timezone.utc).isoformat(),
