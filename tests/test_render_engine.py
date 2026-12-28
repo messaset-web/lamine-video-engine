@@ -191,6 +191,38 @@ class EditorialRenderIntegrationTests(unittest.TestCase):
                     }])
                 self.assertEqual(mocked.call_count, 1)
 
+    def test_rejects_voiceover_with_unexpected_video_stream(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            voice = root / "mixed.wav"
+            voice.write_bytes(b"placeholder")
+            probe_result = subprocess.CompletedProcess(
+                args=["ffprobe"], returncode=0, stdout="audio,,\nvideo,320,180\n", stderr=""
+            )
+            with patch("render_engine.subprocess.run", return_value=probe_result) as mocked:
+                with self.assertRaisesRegex(ValueError, "exactly one audio stream"):
+                    render_editorial_timeline(root / "source.mp4", root / "out.mp4", [{
+                        "start_seconds": 0, "end_seconds": 1, "type": "voiceover",
+                        "title": "Mixed narration", "asset_path": str(voice),
+                    }])
+                self.assertEqual(mocked.call_count, 1)
+
+    def test_rejects_image_with_unexpected_audio_stream(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            image = root / "mixed.png"
+            image.write_bytes(b"placeholder")
+            probe_result = subprocess.CompletedProcess(
+                args=["ffprobe"], returncode=0, stdout="video,320,180\naudio,,\n", stderr=""
+            )
+            with patch("render_engine.subprocess.run", return_value=probe_result) as mocked:
+                with self.assertRaisesRegex(ValueError, "exactly one video stream"):
+                    render_editorial_timeline(root / "source.mp4", root / "out.mp4", [{
+                        "start_seconds": 0, "end_seconds": 1, "type": "image",
+                        "title": "Mixed image", "asset_path": str(image),
+                    }])
+                self.assertEqual(mocked.call_count, 1)
+
     def test_rejects_image_file_without_video_stream(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
