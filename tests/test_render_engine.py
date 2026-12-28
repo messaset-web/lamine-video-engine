@@ -30,6 +30,25 @@ class EditorialRenderIntegrationTests(unittest.TestCase):
                 "title": "اختبار العنوان العربي",
             }]
             render_title_overlays(source, output, segments)
+
+            # Verify that Arabic glyphs were actually rasterized into the frame,
+            # not merely that FFmpeg produced a valid video stream.
+            font = subprocess.run([
+                "fc-match", "-f", "%{family}", "Noto Sans Arabic"
+            ], check=True, capture_output=True, text=True)
+            self.assertIn("Noto Sans Arabic", font.stdout)
+
+            frame = subprocess.run([
+                "ffmpeg", "-hide_banner", "-loglevel", "error", "-ss", "1.0",
+                "-i", str(output), "-vf",
+                "crop=480:70:80:285,format=gray",
+                "-frames:v", "1", "-f", "rawvideo", "pipe:1",
+            ], check=True, capture_output=True)
+            # Navy background is dark; rendered white Arabic glyphs are bright.
+            bright_pixels = sum(value > 180 for value in frame.stdout)
+            self.assertGreater(bright_pixels, 100,
+                               "Arabic title did not produce visible glyph pixels")
+
             probe = subprocess.run([
                 "ffprobe", "-v", "error", "-show_entries",
                 "stream=codec_type,width,height:format=duration",
