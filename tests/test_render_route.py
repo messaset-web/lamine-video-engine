@@ -10,7 +10,7 @@ class EditorialRenderRouteTests(unittest.TestCase):
         engine.app.config.update(TESTING=True)
         self.client = engine.app.test_client()
 
-    @patch("app.render_title_overlays")
+    @patch("app.render_editorial_timeline")
     @patch("app.run_probe")
     def test_render_route_returns_mp4(self, probe, render):
         probe.return_value = {"duration": 12.0}
