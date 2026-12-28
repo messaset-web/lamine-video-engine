@@ -43,7 +43,7 @@ button:active{transform:scale(.99)}
 {% with messages = get_flashed_messages() %}{% for m in messages %}<div class="msg">{{m}}</div>{% endfor %}{% endwith %}
 <form action="/process" method="post" enctype="multipart/form-data">
 <div class="section">01 / ملف المصدر</div>
-<div class="drop"><strong>اختر فيديو من جهازك</strong><input type="file" name="video" accept=".mp4,.mov,.mkv,.webm,.avi,.m4v,video/*" required></div>
+<div class="drop"><strong>اختر فيديو من جهازك</strong><input type="file" name="video" accept=".mp4,.mov,.mkv,.webm,.avi,.m4v,video/*" required><div class="note">الحد الأقصى للملف: 200 ميغابايت.</div></div>
 <div class="section" style="margin-top:22px">02 / أسلوب المعالجة</div>
 <div class="profiles">
 <label class="profile"><input type="radio" name="profile" value="auto" checked><span>ذكي تلقائي</span></label>
