@@ -177,6 +177,7 @@ button:active{transform:scale(.99)}
  let voiceFile=null;
  let voiceSegmentIndex=0;
  function stopVoicePreview(){
+  if(!voiceUrl&&!voiceFile)return;
   voicePreview.pause();
   if(voiceUrl)URL.revokeObjectURL(voiceUrl);
   voiceUrl='';voiceFile=null;voiceSegmentIndex=0;voicePreview.removeAttribute('src');voicePreview.load();
