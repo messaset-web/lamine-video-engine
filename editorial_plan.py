@@ -37,3 +37,67 @@ def build_editorial_plan(source_info, *, title, objective, audience, narration, 
             "note": "A production plan is not proof of ownership, permission, originality, or platform monetization eligibility.",
         },
     }
+
+
+def build_timeline(source_info, segments):
+    """Validate creator-authored timeline instructions against source duration."""
+    if not isinstance(source_info, dict):
+        raise ValueError("Source inspection data must be an object")
+    try:
+        duration = float(source_info.get("duration", 0))
+    except (TypeError, ValueError):
+        duration = 0
+    if duration <= 0:
+        raise ValueError("Source duration is unavailable; timeline cannot be validated")
+    if not isinstance(segments, list) or not 1 <= len(segments) <= 12:
+        raise ValueError("Provide between 1 and 12 timeline segments")
+
+    allowed_types = {"voiceover", "title_card", "image", "chapter", "explanation"}
+    cleaned = []
+    for index, segment in enumerate(segments, start=1):
+        if not isinstance(segment, dict):
+            raise ValueError(f"Segment {index} must be an object")
+        kind = segment.get("type")
+        title = segment.get("title")
+        notes = segment.get("notes", "")
+        try:
+            start = float(segment.get("start"))
+            end = float(segment.get("end"))
+        except (TypeError, ValueError):
+            raise ValueError(f"Segment {index}: start and end must be numbers")
+        if kind not in allowed_types:
+            raise ValueError(f"Segment {index}: unsupported element type")
+        if not isinstance(title, str) or not 2 <= len(title.strip()) <= 120:
+            raise ValueError(f"Segment {index}: title must contain 2-120 characters")
+        if not isinstance(notes, str) or len(notes.strip()) > 1000:
+            raise ValueError(f"Segment {index}: notes must not exceed 1000 characters")
+        if start < 0 or end <= start or end > duration:
+            raise ValueError(f"Segment {index}: timing must fit within the {duration:.2f}s source")
+        cleaned.append({
+            "order": index,
+            "start_seconds": round(start, 3),
+            "end_seconds": round(end, 3),
+            "duration_seconds": round(end - start, 3),
+            "type": kind,
+            "title": title.strip(),
+            "notes": notes.strip(),
+            "asset_status": "creator_asset_required",
+        })
+
+    cleaned.sort(key=lambda item: (item["start_seconds"], item["end_seconds"]))
+    for previous, current in zip(cleaned, cleaned[1:]):
+        if current["start_seconds"] < previous["end_seconds"]:
+            raise ValueError("Timeline segments overlap; adjust their start and end times")
+    return {
+        "schema_version": "1.0",
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "product": "LAMINE VIDEO ENGINE · Timeline EDL",
+        "source": dict(source_info),
+        "segments": cleaned,
+        "render_status": "planning_only_not_rendered",
+        "integrity": {
+            "source_media_replaced": False,
+            "source_media_removed": False,
+            "note": "This edit decision list describes creator-supplied additions. It does not render them or establish rights to source or added assets.",
+        },
+    }
