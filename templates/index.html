@@ -3,36 +3,61 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#091821">
 <title>LAMINE VIDEO ENGINE</title>
 <style>
-:root{color-scheme:dark}
+:root{color-scheme:dark;--gold:#d8c58d;--muted:#a9b9bb;--line:#d8c58d40}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:radial-gradient(circle at 15% 10%,#193b48 0,transparent 34%),linear-gradient(145deg,#07131d,#101e2a 60%,#142c32);font-family:Tahoma,Arial,sans-serif;color:#f3f2e9;display:grid;place-items:center;padding:22px}
-main{width:min(100%,620px);border:1px solid #b5a77b55;background:#101d25ed;border-radius:24px;padding:28px;box-shadow:0 24px 80px #0008}
-.brand{color:#d7c58e;letter-spacing:2px;font-size:13px}
-h1{font-size:clamp(25px,6vw,38px);margin:12px 0 8px}
-p{color:#b9c6c7;line-height:1.8}
-.drop{margin:24px 0;border:1px dashed #b5a77b99;border-radius:16px;padding:24px;text-align:center;background:#ffffff08}
-input{max-width:100%;margin-top:16px;color:#dce5e5}
-button{width:100%;border:0;border-radius:12px;padding:15px;background:linear-gradient(110deg,#c8b477,#e3d6a8);color:#14202a;font-weight:bold;font-size:16px}
-.note{font-size:12px;color:#9eacad;margin-top:18px}
-.msg{background:#4b3425;padding:10px;border-radius:10px;margin:12px 0}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 12% 8%,#1b4851 0,transparent 34%),radial-gradient(ellipse at 90% 90%,#263e39 0,transparent 35%),linear-gradient(145deg,#07131c,#10232d 58%,#0b191f);font-family:Tahoma,Arial,sans-serif;color:#f3f1e9;padding:24px;display:grid;place-items:center}
+main{width:min(100%,720px);border:1px solid var(--line);background:linear-gradient(145deg,#142630f5,#0b1821f5);border-radius:26px;padding:clamp(20px,5vw,38px);box-shadow:0 28px 90px #0008}
+.brand{display:flex;align-items:center;gap:12px;color:var(--gold);font-size:12px;letter-spacing:2px}
+.mark{width:38px;height:38px;border:1px solid #d8c58d99;border-radius:12px;display:grid;place-items:center;font-weight:bold;font-size:19px}
+h1{font-size:clamp(26px,6vw,39px);margin:22px 0 8px;letter-spacing:-1px}
+.lead{color:var(--muted);line-height:1.9;margin:0}
+.rule{height:1px;background:linear-gradient(90deg,transparent,var(--line),transparent);margin:24px 0}
+.section{font-size:14px;color:var(--gold);margin-bottom:12px}
+.drop{border:1px dashed #d8c58d80;border-radius:17px;padding:24px 18px;text-align:center;background:#ffffff06}
+.drop strong{display:block;margin-bottom:10px}
+input[type=file]{max-width:100%;color:#dce5e5}
+.profiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0 22px}
+.profile{border:1px solid #ffffff20;background:#ffffff08;border-radius:13px;padding:13px 8px;text-align:center;cursor:pointer;color:#e8e8df}
+.profile input{accent-color:#d8c58d}
+.profile span{display:block;margin-top:7px;font-size:13px}
+button{width:100%;border:0;border-radius:13px;padding:16px;background:linear-gradient(110deg,#c8b477,#eee0b0);color:#14202a;font-weight:bold;font-size:16px;cursor:pointer}
+button:active{transform:scale(.99)}
+.note{font-size:12px;color:#9eacad;line-height:1.8;margin-top:19px}
+.msg{background:#513c2b;border:1px solid #d8a96b55;padding:11px 13px;border-radius:10px;margin:14px 0}
+.features{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:20px}
+.feature{padding:13px;border:1px solid #ffffff12;border-radius:12px;color:#c4d0ce;font-size:12px;line-height:1.7;background:#ffffff04}
+.feature b{display:block;color:#e9dfbd;font-size:13px;margin-bottom:3px}
+@media(max-width:480px){body{padding:12px}.profiles{grid-template-columns:1fr}.profile{text-align:right}.profile span{display:inline;margin-right:8px}.features{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
 <main>
-<div class="brand">LAMINE · VIDEO LAB</div>
-<h1>محرك معالجة الفيديو</h1>
-<p>إعادة ترميز الفيديو إلى MP4 متوافق، مع معالجة الصوت وإزالة البيانات الوصفية غير الضرورية.</p>
+<div class="brand"><div class="mark">ل</div><div>LAMINE · VIDEO ENGINE<br><small>INTELLIGENT MEDIA PROCESSING</small></div></div>
+<h1>محرك هندسة الفيديو</h1>
+<p class="lead">تحليل الملف أولاً، ثم إعادة ترميزه وبناء نسخة MP4 محسّنة للتوافق والجودة والحجم، مع إبقاء المشاهد والمحتوى كما هي.</p>
+<div class="rule"></div>
 {% with messages = get_flashed_messages() %}{% for m in messages %}<div class="msg">{{m}}</div>{% endfor %}{% endwith %}
 <form action="/process" method="post" enctype="multipart/form-data">
-<div class="drop">
-<strong>اختر الفيديو المراد معالجته</strong><br>
-<input type="file" name="video" accept="video/*" required>
+<div class="section">01 / ملف المصدر</div>
+<div class="drop"><strong>اختر فيديو من جهازك</strong><input type="file" name="video" accept=".mp4,.mov,.mkv,.webm,.avi,.m4v,video/*" required></div>
+<div class="section" style="margin-top:22px">02 / أسلوب المعالجة</div>
+<div class="profiles">
+<label class="profile"><input type="radio" name="profile" value="balanced" checked><span>متوازن</span></label>
+<label class="profile"><input type="radio" name="profile" value="quality"><span>جودة عالية</span></label>
+<label class="profile"><input type="radio" name="profile" value="compact"><span>حجم أصغر</span></label>
 </div>
-<button type="submit">بدء المعالجة</button>
+<button type="submit">تحليل ومعالجة الفيديو</button>
 </form>
-<div class="note">تنبيه: إعادة الترميز لا تزيل حقوق النشر ولا تضمن تفادي أنظمة المطابقة مثل YouTube Content ID. استخدم محتوى تملك حقوقه أو لديك ترخيص له.</div>
+<div class="features">
+<div class="feature"><b>تحليل تقني</b>قراءة الترميز والدقة والمدة قبل المعالجة.</div>
+<div class="feature"><b>إعادة بناء الترميز</b>H.264 مع صوت AAC وحاوية MP4.</div>
+<div class="feature"><b>تحسين التوافق</b>تهيئة faststart للتشغيل عبر الإنترنت.</div>
+<div class="feature"><b>تنظيف آمن</b>حذف الملفات المؤقتة بعد تجهيز التنزيل.</div>
+</div>
+<p class="note">حقوق النشر مستقلة عن بنية الملف. لا تضمن إعادة الترميز تفادي Content ID أو تغيير تصنيف YouTube للمحتوى المعاد استخدامه. استخدم فيديو تملكه أو لديك ترخيص واضح لاستخدامه.</p>
 </main>
 </body>
 </html>
