@@ -181,18 +181,19 @@ class VideoEngineTests(unittest.TestCase):
         self.assertEqual(response.status_code, 400)
 
 
-class PreflightAnalysisMarkupTests(unittest.TestCase):
-    def test_main_upload_form_displays_preflight_analysis(self):
+class CleanCopyWorkflowMarkupTests(unittest.TestCase):
+    def test_main_page_offers_one_automatic_video_upload(self):
         from pathlib import Path
         html = (Path(__file__).resolve().parents[1] / "templates" / "index.html").read_text(encoding="utf-8")
-        self.assertIn('id="source-analysis"', html)
-        self.assertIn("fetch('/analyze'", html)
-        self.assertIn("اكتمل التحليل التقني للمصدر", html)
-        self.assertIn("فحص أولي فقط", html)
-        self.assertIn("let analysisRequest=0", html)
-        self.assertIn("a.audio_streams>1", html)
-        self.assertIn("مسارات الصوت", html)
-        self.assertIn("file.size>200*1024*1024", html)
+        self.assertIn('action="/process"', html)
+        self.assertIn('name="video"', html)
+        self.assertIn('name="profile" value="auto"', html)
+        self.assertIn("form.submit()", html)
+        self.assertIn("لا شعارات أو عناوين أو مؤثرات مضافة", html)
+        self.assertIn("get_flashed_messages()", html)
+        self.assertNotIn('action="/timeline"', html)
+        self.assertNotIn('action="/inspect"', html)
+
 
 if __name__ == "__main__":
     unittest.main()
