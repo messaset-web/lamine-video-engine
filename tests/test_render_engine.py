@@ -136,5 +136,46 @@ class EditorialRenderIntegrationTests(unittest.TestCase):
                 }])
 
 
+    def test_voiceover_starts_at_its_timeline_position(self):
+        import array
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "silent-source.mp4"
+            voice = root / "voice.wav"
+            output = root / "rendered.mp4"
+            decoded = root / "decoded.pcm"
+            subprocess.run([
+                "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+                "-f", "lavfi", "-i", "color=c=black:s=320x180:d=2:r=24",
+                "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p", str(source),
+            ], check=True, capture_output=True, text=True)
+            subprocess.run([
+                "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+                "-f", "lavfi", "-i", "sine=frequency=660:duration=0.5",
+                "-c:a", "pcm_s16le", str(voice),
+            ], check=True, capture_output=True, text=True)
+            render_editorial_timeline(source, output, [{
+                "start_seconds": 0.7, "end_seconds": 1.2, "type": "voiceover",
+                "title": "Delayed narration", "asset_path": str(voice),
+            }])
+            subprocess.run([
+                "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+                "-i", str(output), "-vn", "-ac", "1", "-ar", "48000",
+                "-f", "s16le", str(decoded),
+            ], check=True, capture_output=True, text=True)
+            samples = array.array("h")
+            with decoded.open("rb") as handle:
+                samples.frombytes(handle.read())
+            if __import__("sys").byteorder != "little":
+                samples.byteswap()
+
+            def rms(start, end):
+                chunk = samples[int(start * 48000):int(end * 48000)]
+                return (sum(value * value for value in chunk) / max(1, len(chunk))) ** 0.5
+
+            self.assertLess(rms(0.15, 0.45), 80)
+            self.assertGreater(rms(0.85, 1.05), 1500)
+
+
 if __name__ == "__main__":
     unittest.main()
