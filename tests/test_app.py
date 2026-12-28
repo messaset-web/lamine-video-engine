@@ -94,6 +94,28 @@ class VideoEngineTests(unittest.TestCase):
 if __name__ == "__main__":
     unittest.main()
 
+    def test_analyze_endpoint_rejects_unsafe_dimensions(self):
+        import io
+        from unittest.mock import patch
+        info = {"duration": 2.0, "width": 12000, "height": 12000}
+        with patch("app.run_probe", return_value=info):
+            response = self.client.post(
+                "/analyze",
+                data={"video": (io.BytesIO(b"valid-test-file"), "sample.mp4")},
+                content_type="multipart/form-data",
+            )
+        self.assertEqual(response.status_code, 422)
+        self.assertIn("error", response.get_json())
+
+    def test_analyze_endpoint_rejects_empty_upload(self):
+        import io
+        response = self.client.post(
+            "/analyze",
+            data={"video": (io.BytesIO(b""), "empty.mp4")},
+            content_type="multipart/form-data",
+        )
+        self.assertEqual(response.status_code, 400)
+
 class PreflightAnalysisMarkupTests(unittest.TestCase):
     def test_main_upload_form_displays_preflight_analysis(self):
         from pathlib import Path
