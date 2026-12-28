@@ -215,6 +215,7 @@ input[type=file]{width:100%;font-size:14px}
     ['معدل الإطارات',a.fps||'—'],
     ['ترميز الفيديو',a.video_codec||'—'],
     ['الصوت',a.audio_codec||'لا يوجد'],
+    ['مسارات الصوت',String(a.audio_streams??0)],
     ['حجم الملف',String(a.size_mb??'—')+' MB']
    ];
    panel.replaceChildren();
