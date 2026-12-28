@@ -56,8 +56,10 @@ def _validate_asset(path, expected_type, title):
         for line in probe.stdout.splitlines() if line.strip()
     ]
     stream_types = [row[0] for row in stream_rows if row]
-    if expected_type not in stream_types:
-        raise ValueError(f"Uploaded asset has no {expected_type} stream: {title}")
+    if stream_types != [expected_type]:
+        raise ValueError(
+            f"Uploaded asset must contain exactly one {expected_type} stream and no extra streams: {title}"
+        )
 
     # Bound still-image dimensions before decoding to avoid excessive memory use.
     if expected_type == "video":
